@@ -1,12 +1,13 @@
 /**
  * Ports des données des garanties de la Tontine Royale (Fonds de Réserve,
- * remboursements, priorité, réclamations, relances).
+ * remboursements, priorité, notes des parrains, réclamations, relances).
  */
 import { MouvementCaisseTontine, MouvementFondsReserve } from './fonds-reserve';
 import { RemboursementTontine } from './remboursement-tontine';
 import { DeclarationUrgence, EchangeRangTontine, RecommandationTontine } from './priorite-tontine';
 import { ReclamationTontine } from './reclamation-tontine';
 import { EtapeRelance } from './regles-garanties';
+import { NoteParrainTontine } from './note-parrain-tontine';
 
 export abstract class MouvementFondsReserveRepositoryPort {
   abstract sauvegarder(mouvement: MouvementFondsReserve): Promise<MouvementFondsReserve>;
@@ -27,9 +28,20 @@ export abstract class RemboursementTontineRepositoryPort {
   abstract listerTous(): Promise<RemboursementTontine[]>;
 }
 
+/** Une étape de relance déjà déclenchée (journal de l'escalade). */
+export interface RelanceEnregistree {
+  id: string;
+  participationId: string;
+  numeroCotisation: number;
+  etape: EtapeRelance;
+  creeLe: Date;
+}
+
 export abstract class RelanceTontineRepositoryPort {
   /** Enregistre l'étape ; renvoie faux si elle avait déjà été faite pour cette échéance. */
   abstract enregistrerSiNouvelle(participationId: string, numeroCotisation: number, etape: EtapeRelance): Promise<boolean>;
+  /** Les étapes déclenchées, les plus récentes d'abord. */
+  abstract listerRecentes(limite: number): Promise<RelanceEnregistree[]>;
 }
 
 export abstract class DeclarationUrgenceRepositoryPort {
@@ -44,6 +56,17 @@ export abstract class RecommandationTontineRepositoryPort {
   abstract trouverParId(id: string): Promise<RecommandationTontine | null>;
   abstract listerParGroupe(groupeId: string): Promise<RecommandationTontine[]>;
   abstract listerVetosEnAttente(): Promise<RecommandationTontine[]>;
+}
+
+export abstract class NoteParrainTontineRepositoryPort {
+  abstract sauvegarder(note: NoteParrainTontine): Promise<NoteParrainTontine>;
+  abstract trouverParId(id: string): Promise<NoteParrainTontine | null>;
+  abstract trouverParParticipation(participationId: string): Promise<NoteParrainTontine | null>;
+  abstract listerParGroupe(groupeId: string): Promise<NoteParrainTontine[]>;
+  /** Les demandes reçues par un parrain, les plus récentes d'abord. */
+  abstract listerParParrain(parrainMembreId: string): Promise<NoteParrainTontine[]>;
+  /** Les demandes sans note : le service y envoie les rappels. */
+  abstract listerSansNote(): Promise<NoteParrainTontine[]>;
 }
 
 export abstract class EchangeRangTontineRepositoryPort {

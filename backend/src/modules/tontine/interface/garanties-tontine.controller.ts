@@ -20,6 +20,7 @@ import { AdminSecretGuard } from '../../../commun/gardes/admin-secret.guard';
 import { NiveauAdhesionRepositoryPort } from '../../adhesion/domaine/niveau-adhesion.repository.port';
 import { MembreRepositoryPort } from '../../adhesion/domaine/membre.repository.port';
 import { GroupeTontineRepositoryPort } from '../domaine/groupe-tontine.repository.port';
+import { ParticipationTontineRepositoryPort } from '../domaine/participation-tontine.repository.port';
 import { ParticipationActiveService } from '../application/participation-active.service';
 import { ClassementVagueService, LigneClassement } from '../application/classement-vague.service';
 import { PrioriteTontineUseCase } from '../application/priorite-tontine.use-case';
@@ -27,10 +28,12 @@ import { SortieMembreTontineUseCase, BilanSortie } from '../application/sortie-m
 import { ReclamationsTontineUseCase } from '../application/reclamations-tontine.use-case';
 import { RemboursementsTontineUseCase } from '../application/remboursements-tontine.use-case';
 import { RelancesTontineService } from '../application/relances-tontine.service';
+import { NotesParrainTontineService } from '../application/notes-parrain-tontine.service';
 import { FondsReserveService } from '../application/fonds-reserve.service';
 import { DeclarationUrgence, EchangeRangTontine, RecommandationTontine } from '../domaine/priorite-tontine';
 import { ReclamationTontine } from '../domaine/reclamation-tontine';
 import { RemboursementTontine } from '../domaine/remboursement-tontine';
+import { NoteParrainTontine } from '../domaine/note-parrain-tontine';
 import {
   DeciderEchangeDto,
   DeciderReclamationDto,
@@ -41,9 +44,10 @@ import {
   DeposerReclamationDto,
   DesignerParrainDto,
   IndemniteDto,
+  NoterFilleulDto,
+  PoserVetoDto,
   ProposerEchangeDto,
   RepondreEchangeDto,
-  VoterDto,
 } from './dto/garanties.dto';
 
 type RequeteAdmin = { adminId?: string };
@@ -69,6 +73,27 @@ const versReponseVote = (v: RecommandationTontine) => ({
   reason: v.motif,
   vetoStatus: v.statutVeto,
   createdAt: v.creeLe,
+});
+
+/** La note du mentor-parrain (critère 5), avec son état à cet instant. */
+const versReponseNoteParrain = (n: NoteParrainTontine, maintenant = new Date()) => ({
+  id: n.id,
+  waveId: n.groupeId,
+  memberId: n.filleulMembreId,
+  sponsorMemberId: n.parrainMembreId,
+  status: ({ en_attente: 'pending', notee: 'rated', expiree: 'expired' } as const)[n.etat(maintenant)],
+  requestedAt: n.demandeeLe,
+  dueAt: n.echeanceLe,
+  ratedAt: n.noteeLe,
+  ratings: n.notes
+    ? {
+        reliability: n.notes.fiabilite,
+        commitment: n.notes.engagement,
+        teamwork: n.notes.espritEquipe,
+        integrity: n.notes.integrite,
+      }
+    : null,
+  average: n.moyenne,
 });
 
 const versReponseEchange = (e: EchangeRangTontine) => ({
@@ -118,7 +143,7 @@ const versReponseSortie = (b: BilanSortie) => ({
 
 /**
  * Garanties de la Tontine Royale (section 3.6 du mémoire) : Score de
- * Priorité et classement, urgences, recommandations, échanges de rangs,
+ * Priorité et classement, urgences, notes des parrains et vetos, échanges de rangs,
  * démission, décès, réclamations, Fonds de Réserve, relances et double
  * signature des versements.
  */
@@ -132,11 +157,13 @@ export class GarantiesTontineController {
     private readonly reclamations: ReclamationsTontineUseCase,
     private readonly remboursements: RemboursementsTontineUseCase,
     private readonly relances: RelancesTontineService,
+    private readonly notesParrain: NotesParrainTontineService,
     private readonly fondsReserve: FondsReserveService,
     private readonly groupes: GroupeTontineRepositoryPort,
     private readonly participationActive: ParticipationActiveService,
     private readonly niveaux: NiveauAdhesionRepositoryPort,
     private readonly membres: MembreRepositoryPort,
+    private readonly participations: ParticipationTontineRepositoryPort,
   ) {}
 
   // ——— Membre ———
@@ -150,11 +177,19 @@ export class GarantiesTontineController {
     const active = await this.participationActive.trouver(utilisateur.id!, await this.niveauDuMembre(utilisateur.id!, codeNiveau));
     if (!active) throw new NotFoundException('Vous ne faites partie d’aucune vague en cours à ce niveau');
     const lignes = await this.classement.calculer(active.groupe);
+    const urgence = await this.priorite.maDerniereUrgence(active.groupe.id!, utilisateur.id!);
+    const noteParrain = await this.notesParrain.demandeDe(active.participation.id!);
     return {
       waveId: active.groupe.id,
       published: Boolean(active.groupe.classementPublieLe),
       publishedAt: active.groupe.classementPublieLe,
       ranking: await this.versReponseClassement(lignes, utilisateur.id!),
+      // Ma dernière urgence déclarée dans cette vague (null si aucune), pour en suivre la validation.
+      myUrgency: urgence ? versReponseUrgence(urgence) : null,
+      // Où en est la note de mon mentor-parrain (null si je n'ai pas de parrain, ou pas encore de demande).
+      mySponsorRating: noteParrain
+        ? { ...versReponseNoteParrain(noteParrain), sponsorName: await this.notesParrain.nom(noteParrain.parrainMembreId) }
+        : null,
     };
   }
 
@@ -173,19 +208,59 @@ export class GarantiesTontineController {
     return versReponseUrgence(urgence);
   }
 
-  @Post('recommandations')
+  @Post('vetos')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Recommander un membre de ma vague, ou poser un veto motivé (critère 5)' })
-  async voter(@UtilisateurCourant() utilisateur: Utilisateur, @Body() dto: VoterDto) {
-    const vote = await this.priorite.voter({
+  @ApiOperation({ summary: 'Poser un veto motivé sur un membre de ma vague (critère 5, −5 points s’il est reconnu valide)' })
+  async poserVeto(@UtilisateurCourant() utilisateur: Utilisateur, @Body() dto: PoserVetoDto) {
+    const veto = await this.priorite.poserVeto({
       membreId: utilisateur.id!,
       niveauId: await this.niveauDuMembre(utilisateur.id!, dto.levelCode),
       candidatMembreId: dto.candidateMemberId,
-      nature: dto.kind === 'veto' ? 'veto' : 'recommandation',
       motif: dto.reason,
     });
-    return versReponseVote(vote);
+    return versReponseVote(veto);
+  }
+
+  @Get('notes-parrain')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Les demandes de note reçues en tant que mentor-parrain (critère 5), les plus récentes d’abord' })
+  async mesDemandesDeNote(@UtilisateurCourant() utilisateur: Utilisateur) {
+    const demandes = await this.notesParrain.mesDemandes(utilisateur.id!);
+    return demandes.map(({ demande, filleulNom, vagueNumero }) => ({
+      ...versReponseNoteParrain(demande),
+      memberName: filleulNom,
+      waveNumber: vagueNumero,
+    }));
+  }
+
+  @Post('notes-parrain/executer')
+  @UseGuards(AdminSecretGuard)
+  @ApiBearerAuth()
+  @ApiHeader({ name: 'x-admin-secret', required: false })
+  // Déclarée avant 'notes-parrain/:id' : sinon "executer" serait pris pour un identifiant.
+  @ApiOperation({ summary: 'Créer les demandes de note manquantes et envoyer les rappels dus, sans attendre le passage horaire (Administrateur)' })
+  executerNotesParrain() {
+    return this.notesParrain.executer();
+  }
+
+  @Post('notes-parrain/:id')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Noter mon filleul de 0 à 10 sur quatre qualités, dans les 72 h (critère 5)' })
+  async noterFilleul(
+    @UtilisateurCourant() utilisateur: Utilisateur,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: NoterFilleulDto,
+  ) {
+    const note = await this.notesParrain.noter(utilisateur.id!, id, {
+      fiabilite: dto.reliability,
+      engagement: dto.commitment,
+      espritEquipe: dto.teamwork,
+      integrite: dto.integrity,
+    });
+    return versReponseNoteParrain(note);
   }
 
   @Post('echanges')
@@ -303,7 +378,8 @@ export class GarantiesTontineController {
   @ApiHeader({ name: 'x-admin-secret', required: false })
   @ApiOperation({ summary: 'Urgences déclarées en attente de validation (Administrateur)' })
   async urgencesEnAttente() {
-    return (await this.priorite.urgencesEnAttente()).map(versReponseUrgence);
+    const urgences = await this.priorite.urgencesEnAttente();
+    return Promise.all(urgences.map(async (u) => ({ ...versReponseUrgence(u), memberName: await this.nomDe(u.membreId) })));
   }
 
   @Post('urgences/:id/decision')
@@ -321,7 +397,14 @@ export class GarantiesTontineController {
   @ApiHeader({ name: 'x-admin-secret', required: false })
   @ApiOperation({ summary: 'Vetos motivés en attente (Administrateur)' })
   async vetosEnAttente() {
-    return (await this.priorite.vetosEnAttente()).map(versReponseVote);
+    const vetos = await this.priorite.vetosEnAttente();
+    return Promise.all(
+      vetos.map(async (v) => ({
+        ...versReponseVote(v),
+        voterName: await this.nomDe(v.votantMembreId),
+        candidateName: await this.nomDe(v.candidatMembreId),
+      })),
+    );
   }
 
   @Post('vetos/:id/decision')
@@ -339,7 +422,18 @@ export class GarantiesTontineController {
   @ApiHeader({ name: 'x-admin-secret', required: false })
   @ApiOperation({ summary: 'Échanges de rangs acceptés par les deux membres, à valider (Administrateur)' })
   async echangesAValider() {
-    return (await this.priorite.echangesAValider()).map(versReponseEchange);
+    const echanges = await this.priorite.echangesAValider();
+    const nomParticipation = async (id: string) => {
+      const participation = await this.participations.trouverParId(id);
+      return participation ? this.nomDe(participation.membreId) : 'Membre';
+    };
+    return Promise.all(
+      echanges.map(async (e) => ({
+        ...versReponseEchange(e),
+        requesterName: await nomParticipation(e.demandeurParticipationId),
+        partnerName: await nomParticipation(e.partenaireParticipationId),
+      })),
+    );
   }
 
   @Post('echanges/:id/decision')
@@ -446,6 +540,26 @@ export class GarantiesTontineController {
     };
   }
 
+  @Get('relances')
+  @UseGuards(AdminSecretGuard)
+  @ApiBearerAuth()
+  @ApiHeader({ name: 'x-admin-secret', required: false })
+  @ApiOperation({ summary: 'Journal de l’escalade des retards : les relances déclenchées, les plus récentes d’abord (Administrateur)' })
+  async journalRelances() {
+    const lignes = await this.relances.journal();
+    return lignes.map(({ relance, participation, groupe, nomMembre }) => ({
+      id: relance.id,
+      at: relance.creeLe,
+      step: relance.etape,
+      contributionNumber: relance.numeroCotisation,
+      memberId: participation?.membreId ?? null,
+      memberName: nomMembre,
+      waveId: groupe?.id ?? null,
+      waveNumber: groupe?.numero ?? null,
+      levelId: groupe?.niveauId ?? null,
+    }));
+  }
+
   @Post('relances/executer')
   @UseGuards(AdminSecretGuard)
   @ApiBearerAuth()
@@ -487,6 +601,10 @@ export class GarantiesTontineController {
       });
     }
     return reponse;
+  }
+
+  private async nomDe(membreId: string): Promise<string> {
+    return (await this.membres.trouverParId(membreId))?.nomComplet ?? 'Membre';
   }
 
   private async vague(id: string) {

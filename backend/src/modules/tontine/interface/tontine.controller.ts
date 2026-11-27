@@ -95,15 +95,29 @@ function versReponseTableauDeBord(tableau: TableauDeBordVague) {
     members: tableau.membres.map((m) => ({
       memberId: m.membreId,
       membershipNumber: m.matricule,
+      name: m.nom,
+      city: m.ville,
       rank: m.rang,
       joinedAt: m.rejointLe,
       contributionsPaid: m.cotisationsPayees,
       contributionsDue: m.cotisationsAttendues,
       late: m.enRetard,
+      daysLate: m.joursRetard,
       paymentPending: m.paiementEnCours,
       receivedPayoutAt: m.beneficiaireLe,
+      history: m.historique,
+      payments: m.paiements.map((p) => ({ number: p.numero, paidAt: p.payeeLe, amount: p.montant })),
+      left: m.sorti,
     })),
     rounds: tableau.tours.map(versReponseTour),
+    calendar: tableau.calendrier.map((mois) => ({
+      month: mois.numero,
+      startsOn: mois.debut,
+      status: mois.statut,
+      forDbc: mois.pourDbc,
+      projected: mois.projete,
+      beneficiaryMemberIds: mois.beneficiaires,
+    })),
   };
 }
 
@@ -398,7 +412,17 @@ export class TontineController {
   async listeAttente(@Query('levelCode') codeNiveau?: string) {
     const niveauId = await this.niveauIdDepuisCode(codeNiveau);
     const inscriptions = await this.attente.listerEnAttente(niveauId);
-    return inscriptions.map(versReponseAttente);
+    // Avec le nom et la ville de chacun, pour que l'administration sache qui attend.
+    return Promise.all(
+      inscriptions.map(async (inscription) => {
+        const membre = await this.membres.trouverParId(inscription.membreId);
+        return {
+          ...versReponseAttente(inscription),
+          name: membre?.nomComplet ?? 'Membre',
+          city: [membre?.profil.ville, membre?.profil.pays].filter(Boolean).join(', ') || null,
+        };
+      }),
+    );
   }
 
   @Get('frais-retrait')

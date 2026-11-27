@@ -75,8 +75,16 @@ export const networkCountries = [
 // Crée un nœud de l'arbre, quand on ajoute une branche depuis l'UI (voir
 // Reseau/index.jsx). Identifiant aléatoire : il ne doit jamais retomber sur
 // celui d'une branche déjà enregistrée.
-export function createNetworkNode({ memberId = null, label = null, children = [] } = {}) {
-  return { id: `node-${crypto.randomUUID()}`, memberId, coordinatorId: null, label, children };
+//
+// Une branche a deux textes distincts :
+// - "name"  : le NOM de la branche (ex: "Antenne Centre"), affiché au-dessus
+//             du responsable (à la place du titre de rôle de l'échelon, qui
+//             ne sert plus que de repli pour une branche sans nom) ;
+// - "label" : sa LOCALISATION spécifique (ex: "Yaoundé"), affichée sous le
+//             responsable avec l'icône de localisation — c'est aussi elle
+//             qui place le pin sur la carte du pays (voir getPresenceRegions).
+export function createNetworkNode({ memberId = null, name = null, label = null, children = [] } = {}) {
+  return { id: `node-${crypto.randomUUID()}`, memberId, coordinatorId: null, name, label, children };
 }
 
 // Remplace (immuablement) le nœud "nodeId" quelque part dans "root" par le
@@ -148,7 +156,11 @@ export function flattenTree(root) {
 // recevoir une nouvelle branche au-dessus d'elle, sauf la racine "National"
 // (un seul poste par pays, rien ne peut lui être ajouté par-dessus) : dans
 // ce cas la fonction ne fait rien et renvoie l'arbre inchangé.
-export function insertNodeAbove(root, targetNodeId, { memberId = null, label = null } = {}) {
+export function insertNodeAbove(
+  root,
+  targetNodeId,
+  { memberId = null, name = null, label = null } = {},
+) {
   if (root.id === targetNodeId) return root;
 
   const walk = (node) => {
@@ -157,9 +169,30 @@ export function insertNodeAbove(root, targetNodeId, { memberId = null, label = n
       return { ...node, children: node.children.map(walk) };
     }
     const target = node.children[index];
-    const inserted = createNetworkNode({ memberId, label, children: [target] });
+    const inserted = createNetworkNode({ memberId, name, label, children: [target] });
     const children = [...node.children];
     children[index] = inserted;
+    return { ...node, children };
+  };
+
+  return walk(root);
+}
+
+// Supprime (immuablement) la branche "nodeId" de l'arbre. Deux façons de
+// traiter ce qui est en dessous :
+// - "keepChildren: true"  : ses sous-branches ne disparaissent pas, elles
+//   remontent d'un niveau et prennent sa place sous son parent ;
+// - "keepChildren: false" : toute la descendance part avec elle.
+// La racine "National" ne peut pas être supprimée (un pays n'a qu'un seul
+// poste national) : dans ce cas l'arbre est renvoyé inchangé.
+export function removeNodeFromTree(root, nodeId, { keepChildren = true } = {}) {
+  if (root.id === nodeId) return root;
+
+  const walk = (node) => {
+    const children = node.children.flatMap((child) => {
+      if (child.id !== nodeId) return [walk(child)];
+      return keepChildren ? child.children : [];
+    });
     return { ...node, children };
   };
 
@@ -171,6 +204,25 @@ export function insertNodeAbove(root, targetNodeId, { memberId = null, label = n
 // l'arbre reste crédible). Un memberId à "null" représente une branche
 // créée mais dont le poste est encore vacant (ex: Littoral, Yaoundé
 // ci-dessous) : sert aussi à montrer l'état "à assigner" dans l'UI.
+// Plus de réseau de démonstration : l'arbre vient du serveur (voir
+// context/NetworkDataContext.jsx). Gardé vide pour l'espace membre
+// (Membre/Tontine/PrioritySection.jsx), en attendant que le Score de
+// Priorité soit calculé par le serveur.
+export const initialNetworksByCountry = {};
+
+// Recherche dans l'arbre du pays actif (voir la barre de recherche
+// partagée dans AdminTopBar, pilotée par Reseau/index.jsx) : "query" est
+// comparé (insensible à la casse ET aux accents, voir normalizeSearchText —
+// un clavier réglé en anglais retrouve "Extrême-Nord" en tapant "extreme
+// nord") au nom de la branche (node.label) ET au nom de son responsable
+// s'il en a un. Renvoie null si "query" est vide (pas de recherche en
+// cours, l'arbre s'affiche normalement) ; sinon { matchIds, keepIds } —
+// "matchIds" les nœuds qui correspondent directement (à mettre en
+// évidence), "keepIds" ces mêmes nœuds PLUS leurs ancêtres (pour garder le
+// fil qui y mène visible) et leurs descendants (une branche trouvée reste
+// normalement visible en dessous) : tout nœud hors de "keepIds" doit être
+// estompé par l'appelant (voir OrgTree.jsx / NodeCard.jsx) pour que les
+// résultats ressortent dans un arbre qui peut être profond.
 export function getTreeSearchMatches(root, query) {
   const trimmed = normalizeSearchText(query);
   if (!trimmed) return null;
@@ -188,8 +240,9 @@ export function getTreeSearchMatches(root, query) {
   allNodes.forEach((node) => {
     const member = node.memberId ? getMember(node.memberId) : null;
     const labelMatches = node.label && normalizeSearchText(node.label).includes(trimmed);
+    const nameMatches = node.name && normalizeSearchText(node.name).includes(trimmed);
     const memberMatches = member && normalizeSearchText(member.name).includes(trimmed);
-    if (labelMatches || memberMatches) matchIds.add(node.id);
+    if (labelMatches || nameMatches || memberMatches) matchIds.add(node.id);
   });
 
   const keepIds = new Set(matchIds);

@@ -1,13 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
 import {
   DeclarationUrgenceRepositoryPort,
   EchangeRangTontineRepositoryPort,
   MouvementCaisseTontineRepositoryPort,
   MouvementFondsReserveRepositoryPort,
+  NoteParrainTontineRepositoryPort,
   ReclamationTontineRepositoryPort,
   RecommandationTontineRepositoryPort,
+  RelanceEnregistree,
   RelanceTontineRepositoryPort,
   RemboursementTontineRepositoryPort,
 } from '../domaine/garanties.repository.ports';
@@ -21,11 +23,13 @@ import { MotifRemboursement, RemboursementTontine, StatutRemboursement } from '.
 import { DeclarationUrgence, EchangeRangTontine, RecommandationTontine, StatutEchangeRang } from '../domaine/priorite-tontine';
 import { MotifReclamation, ReclamationTontine, StatutReclamation } from '../domaine/reclamation-tontine';
 import { EtapeRelance, TypeUrgence } from '../domaine/regles-garanties';
+import { NoteParrainTontine } from '../domaine/note-parrain-tontine';
 import {
   DeclarationUrgenceOrmEntity,
   EchangeRangTontineOrmEntity,
   MouvementCaisseTontineOrmEntity,
   MouvementFondsReserveOrmEntity,
+  NoteParrainTontineOrmEntity,
   ReclamationTontineOrmEntity,
   RecommandationTontineOrmEntity,
   RelanceTontineOrmEntity,
@@ -151,6 +155,17 @@ export class RelanceTontinePostgresRepository implements RelanceTontineRepositor
       .execute();
     // Postgres : ON CONFLICT DO NOTHING ne renvoie aucune ligne quand l'étape existait déjà.
     return Array.isArray(resultat.raw) && resultat.raw.length > 0;
+  }
+
+  async listerRecentes(limite: number): Promise<RelanceEnregistree[]> {
+    const lignes = await this.repository.find({ order: { creeLe: 'DESC' }, take: limite });
+    return lignes.map((l) => ({
+      id: l.id,
+      participationId: l.participationId,
+      numeroCotisation: l.numeroCotisation,
+      etape: l.etape as EtapeRelance,
+      creeLe: l.creeLe,
+    }));
   }
 }
 
@@ -313,6 +328,76 @@ export class ReclamationTontinePostgresRepository implements ReclamationTontineR
       l.decision,
       l.creeLe,
       l.decideeLe,
+    );
+  }
+}
+
+@Injectable()
+export class NoteParrainTontinePostgresRepository implements NoteParrainTontineRepositoryPort {
+  constructor(
+    @InjectRepository(NoteParrainTontineOrmEntity)
+    private readonly repository: Repository<NoteParrainTontineOrmEntity>,
+  ) {}
+
+  async sauvegarder(note: NoteParrainTontine): Promise<NoteParrainTontine> {
+    const ligne = await this.repository.save({
+      id: note.id,
+      groupeId: note.groupeId,
+      participationId: note.participationId,
+      filleulMembreId: note.filleulMembreId,
+      parrainMembreId: note.parrainMembreId,
+      demandeeLe: note.demandeeLe,
+      echeanceLe: note.echeanceLe,
+      rappelsEnvoyes: note.rappelsEnvoyes,
+      noteFiabilite: note.notes?.fiabilite ?? null,
+      noteEngagement: note.notes?.engagement ?? null,
+      noteEspritEquipe: note.notes?.espritEquipe ?? null,
+      noteIntegrite: note.notes?.integrite ?? null,
+      noteeLe: note.noteeLe,
+    });
+    return this.versDomaine(ligne);
+  }
+
+  async trouverParId(id: string): Promise<NoteParrainTontine | null> {
+    const ligne = await this.repository.findOne({ where: { id } });
+    return ligne ? this.versDomaine(ligne) : null;
+  }
+
+  async trouverParParticipation(participationId: string): Promise<NoteParrainTontine | null> {
+    const ligne = await this.repository.findOne({ where: { participationId } });
+    return ligne ? this.versDomaine(ligne) : null;
+  }
+
+  async listerParGroupe(groupeId: string): Promise<NoteParrainTontine[]> {
+    const lignes = await this.repository.find({ where: { groupeId }, order: { demandeeLe: 'ASC' } });
+    return lignes.map((l) => this.versDomaine(l));
+  }
+
+  async listerParParrain(parrainMembreId: string): Promise<NoteParrainTontine[]> {
+    const lignes = await this.repository.find({ where: { parrainMembreId }, order: { demandeeLe: 'DESC' } });
+    return lignes.map((l) => this.versDomaine(l));
+  }
+
+  async listerSansNote(): Promise<NoteParrainTontine[]> {
+    const lignes = await this.repository.find({ where: { noteeLe: IsNull() }, order: { demandeeLe: 'ASC' } });
+    return lignes.map((l) => this.versDomaine(l));
+  }
+
+  private versDomaine(l: NoteParrainTontineOrmEntity): NoteParrainTontine {
+    const notee = l.noteFiabilite !== null && l.noteEngagement !== null && l.noteEspritEquipe !== null && l.noteIntegrite !== null;
+    return new NoteParrainTontine(
+      l.id,
+      l.groupeId,
+      l.participationId,
+      l.filleulMembreId,
+      l.parrainMembreId,
+      l.demandeeLe,
+      l.echeanceLe,
+      l.rappelsEnvoyes,
+      notee
+        ? { fiabilite: l.noteFiabilite!, engagement: l.noteEngagement!, espritEquipe: l.noteEspritEquipe!, integrite: l.noteIntegrite! }
+        : null,
+      l.noteeLe,
     );
   }
 }

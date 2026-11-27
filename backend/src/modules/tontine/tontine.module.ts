@@ -23,11 +23,13 @@ import { PrioriteTontineUseCase } from './application/priorite-tontine.use-case'
 import { ReclamationsTontineUseCase } from './application/reclamations-tontine.use-case';
 import { RemboursementsTontineUseCase } from './application/remboursements-tontine.use-case';
 import { RelancesTontineService } from './application/relances-tontine.service';
+import { NotesParrainTontineService } from './application/notes-parrain-tontine.service';
 import {
   DeclarationUrgenceRepositoryPort,
   EchangeRangTontineRepositoryPort,
   MouvementCaisseTontineRepositoryPort,
   MouvementFondsReserveRepositoryPort,
+  NoteParrainTontineRepositoryPort,
   RecommandationTontineRepositoryPort,
   ReclamationTontineRepositoryPort,
   RelanceTontineRepositoryPort,
@@ -39,6 +41,7 @@ import {
   EchangeRangTontinePostgresRepository,
   MouvementCaisseTontinePostgresRepository,
   MouvementFondsReservePostgresRepository,
+  NoteParrainTontinePostgresRepository,
   RecommandationTontinePostgresRepository,
   ReclamationTontinePostgresRepository,
   RelanceTontinePostgresRepository,
@@ -126,6 +129,7 @@ import { ReseauMlmModule } from '../reseau-mlm/reseau-mlm.module';
     ReclamationsTontineUseCase,
     RemboursementsTontineUseCase,
     RelancesTontineService,
+    NotesParrainTontineService,
     // Le domaine/application dépend des PORTS (abstraits), jamais des implémentations.
     { provide: GroupeTontineRepositoryPort, useClass: GroupeTontinePostgresRepository },
     { provide: ParticipationTontineRepositoryPort, useClass: ParticipationTontinePostgresRepository },
@@ -141,6 +145,7 @@ import { ReseauMlmModule } from '../reseau-mlm/reseau-mlm.module';
     { provide: RelanceTontineRepositoryPort, useClass: RelanceTontinePostgresRepository },
     { provide: DeclarationUrgenceRepositoryPort, useClass: DeclarationUrgencePostgresRepository },
     { provide: RecommandationTontineRepositoryPort, useClass: RecommandationTontinePostgresRepository },
+    { provide: NoteParrainTontineRepositoryPort, useClass: NoteParrainTontinePostgresRepository },
     { provide: EchangeRangTontineRepositoryPort, useClass: EchangeRangTontinePostgresRepository },
     { provide: ReclamationTontineRepositoryPort, useClass: ReclamationTontinePostgresRepository },
   ],

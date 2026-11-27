@@ -155,20 +155,17 @@ export function noteNiveau(rangNiveau: number, probatoire: boolean): number {
 }
 
 /**
- * Critère 5 — recommandation du groupe (10 points, −5 en cas de veto validé).
- * `votesPonderes` : recommandations reçues, le parrain du candidat comptant
- * double ; `votantsPossibles` : poids total de tous ceux qui pouvaient voter.
- * Seuils du mémoire ramenés à une proportion : unanimité 10, majorité 7,
- * au moins 10 votes sur 36 (≈ 28 %) 5, sinon 3 par défaut.
+ * Critère 5 — recommandation du mentor-parrain (10 points, −5 en cas de veto
+ * validé). `moyenneParrain` : la moyenne (0 à 10) des quatre qualités notées
+ * par le parrain du membre (voir note-parrain-tontine.ts), ou null s'il n'a
+ * pas noté dans les 72 h — le critère prend alors sa valeur par défaut, 3.
  */
-export function noteRecommandation(votesPonderes: number, votantsPossibles: number, vetoValide: boolean): number {
+export const NOTE_RECOMMANDATION_PAR_DEFAUT = 3;
+
+export function noteRecommandation(moyenneParrain: number | null, vetoValide: boolean): number {
   if (vetoValide) return -5;
-  if (votantsPossibles <= 0 || votesPonderes <= 0) return 3;
-  const part = votesPonderes / votantsPossibles;
-  if (part >= 1) return 10;
-  if (part > 0.5) return 7;
-  if (part >= 10 / 36) return 5;
-  return 3;
+  if (moyenneParrain === null) return NOTE_RECOMMANDATION_PAR_DEFAUT;
+  return Math.round(moyenneParrain);
 }
 
 export interface DetailScore {

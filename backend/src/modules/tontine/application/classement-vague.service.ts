@@ -3,7 +3,11 @@ import { GroupeTontine } from '../domaine/groupe-tontine';
 import { GroupeTontineRepositoryPort } from '../domaine/groupe-tontine.repository.port';
 import { ParticipationTontine } from '../domaine/participation-tontine';
 import { ParticipationTontineRepositoryPort } from '../domaine/participation-tontine.repository.port';
-import { DeclarationUrgenceRepositoryPort, RecommandationTontineRepositoryPort } from '../domaine/garanties.repository.ports';
+import {
+  DeclarationUrgenceRepositoryPort,
+  NoteParrainTontineRepositoryPort,
+  RecommandationTontineRepositoryPort,
+} from '../domaine/garanties.repository.ports';
 import { EchangeRangTontine } from '../domaine/priorite-tontine';
 import {
   CandidatClassement,
@@ -23,7 +27,6 @@ import { NotifierMembreTontineService } from './notifier-membre-tontine.service'
 import { TransactionCoinsRepositoryPort } from '../../gamification/domaine/transaction-coins.repository.port';
 import { MembreRepositoryPort } from '../../adhesion/domaine/membre.repository.port';
 import { NiveauAdhesionRepositoryPort } from '../../adhesion/domaine/niveau-adhesion.repository.port';
-import { ParrainageMlmRepositoryPort } from '../../reseau-mlm/domaine/parrainage-mlm.repository.port';
 import { EnregistrerAuditUseCase } from '../../gouvernance/application/enregistrer-audit.use-case';
 
 export interface LigneClassement {
@@ -45,11 +48,11 @@ export class ClassementVagueService {
     private readonly participations: ParticipationTontineRepositoryPort,
     private readonly urgences: DeclarationUrgenceRepositoryPort,
     private readonly recommandations: RecommandationTontineRepositoryPort,
+    private readonly notesParrain: NoteParrainTontineRepositoryPort,
     private readonly historique: HistoriqueMembreTontineService,
     private readonly coins: TransactionCoinsRepositoryPort,
     private readonly membres: MembreRepositoryPort,
     private readonly niveaux: NiveauAdhesionRepositoryPort,
-    private readonly parrainages: ParrainageMlmRepositoryPort,
     private readonly notifier: NotifierMembreTontineService,
     private readonly enregistrerAudit: EnregistrerAuditUseCase,
   ) {}
@@ -57,13 +60,13 @@ export class ClassementVagueService {
   /** Score détaillé de chaque membre actif de la vague, dans l'ordre de passage actuel. */
   async calculer(groupe: GroupeTontine, maintenant = new Date()): Promise<LigneClassement[]> {
     const participations = (await this.participations.listerParGroupe(groupe.id!)).filter((p) => p.estActive);
-    const [urgences, votes, niveaux] = await Promise.all([
+    const [urgences, vetos, notes, niveaux] = await Promise.all([
       this.urgences.listerParGroupe(groupe.id!),
       this.recommandations.listerParGroupe(groupe.id!),
+      this.notesParrain.listerParGroupe(groupe.id!),
       this.niveaux.listerTous(),
     ]);
     const rangDesNiveaux = [...niveaux].sort((a, b) => a.cotisationMensuelle - b.cotisationMensuelle).map((n) => n.id);
-    const parrainDe = await this.parrainsDirects(participations.map((p) => p.membreId));
 
     const lignes: LigneClassement[] = [];
     for (const participation of participations) {
@@ -76,14 +79,9 @@ export class ClassementVagueService {
       const probatoire = !membre?.creeLe || ajouterMois(membre.creeLe, MOIS_PROBATOIRES) > maintenant;
       const rangNiveau = membre ? rangDesNiveaux.indexOf(membre.niveauActuelId) + 1 : 1;
 
-      // Critère 5 : chacun des autres membres actifs peut recommander ; le parrain du candidat compte double.
-      const poids = (votantId: string) => (parrainDe.get(membreId) === votantId ? 2 : 1);
-      const autres = participations.filter((p) => p.membreId !== membreId).map((p) => p.membreId);
-      const votantsPossibles = autres.reduce((total, votant) => total + poids(votant), 0);
-      const votesPonderes = votes
-        .filter((v) => v.candidatMembreId === membreId && v.nature === 'recommandation' && autres.includes(v.votantMembreId))
-        .reduce((total, v) => total + poids(v.votantMembreId), 0);
-      const vetoValide = votes.some((v) => v.candidatMembreId === membreId && v.nature === 'veto' && v.statutVeto === 'valide');
+      // Critère 5 : la note de son mentor-parrain (moyenne des 4 qualités), si elle a été rendue à temps.
+      const noteParrain = notes.find((n) => n.participationId === participation.id);
+      const vetoValide = vetos.some((v) => v.candidatMembreId === membreId && v.nature === 'veto' && v.statutVeto === 'valide');
 
       lignes.push({
         participation,
@@ -93,7 +91,7 @@ export class ClassementVagueService {
           regularite: noteRegularite(historique.paiements, historique.retardEnCours),
           coins: noteCoins(await this.coins.dernierSolde(membreId)),
           niveau: noteNiveau(Math.max(1, rangNiveau), probatoire),
-          recommandation: noteRecommandation(votesPonderes, votantsPossibles, vetoValide),
+          recommandation: noteRecommandation(noteParrain?.moyenne ?? null, vetoValide),
         }),
       });
     }
@@ -207,15 +205,5 @@ export class ClassementVagueService {
     if (groupe.responsableMembreId === membreId) return 'responsable';
     if (groupe.parrainMembreId === membreId) return 'parrain';
     return 'membre';
-  }
-
-  /** Parrain direct (réseau MLM) de chaque membre, quand il en a un. */
-  private async parrainsDirects(membreIds: string[]): Promise<Map<string, string>> {
-    const parrains = new Map<string, string>();
-    for (const membreId of membreIds) {
-      const ancetres = await this.parrainages.listerAncetres(membreId);
-      if (ancetres[0]) parrains.set(membreId, ancetres[0].membreId);
-    }
-    return parrains;
   }
 }

@@ -1,4 +1,4 @@
-import { IsBoolean, IsIn, IsNumber, IsOptional, IsString, IsUUID, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { TYPES_URGENCE, TypeUrgence } from '../../domaine/regles-garanties';
 import { MOTIFS_RECLAMATION, MotifReclamation } from '../../domaine/reclamation-tontine';
@@ -27,20 +27,42 @@ export class DeclarerUrgenceDto extends AvecNiveauDto {
   proofUrl?: string;
 }
 
-export class VoterDto extends AvecNiveauDto {
-  @ApiProperty({ description: 'Membre de ma vague que je recommande (ou sur qui je pose un veto)' })
+export class PoserVetoDto extends AvecNiveauDto {
+  @ApiProperty({ description: 'Membre de ma vague sur qui je pose un veto' })
   @IsUUID()
   candidateMemberId: string;
 
-  @ApiProperty({ enum: ['recommendation', 'veto'] })
-  @IsIn(['recommendation', 'veto'])
-  kind: 'recommendation' | 'veto';
-
-  @ApiPropertyOptional({ description: 'Obligatoire pour un veto : motif écrit' })
-  @IsOptional()
+  @ApiProperty({ description: 'Motif écrit, obligatoire : le Comité de Gouvernance juge de sa validité' })
   @IsString()
   @MaxLength(2000)
-  reason?: string;
+  reason: string;
+}
+
+/** Note du mentor-parrain (critère 5) : chaque qualité de 0 à 10. */
+export class NoterFilleulDto {
+  @ApiProperty({ minimum: 0, maximum: 10, description: 'Fiabilité' })
+  @IsInt()
+  @Min(0)
+  @Max(10)
+  reliability: number;
+
+  @ApiProperty({ minimum: 0, maximum: 10, description: 'Engagement' })
+  @IsInt()
+  @Min(0)
+  @Max(10)
+  commitment: number;
+
+  @ApiProperty({ minimum: 0, maximum: 10, description: "Esprit d'équipe" })
+  @IsInt()
+  @Min(0)
+  @Max(10)
+  teamwork: number;
+
+  @ApiProperty({ minimum: 0, maximum: 10, description: 'Intégrité' })
+  @IsInt()
+  @Min(0)
+  @Max(10)
+  integrity: number;
 }
 
 export class ProposerEchangeDto extends AvecNiveauDto {

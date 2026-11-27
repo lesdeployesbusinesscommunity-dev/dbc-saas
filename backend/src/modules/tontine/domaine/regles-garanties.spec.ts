@@ -64,11 +64,13 @@ describe('Règles de garantie de la Tontine Royale (domaine)', () => {
     expect(noteNiveau(2, false)).toBe(5);
     expect(noteNiveau(8, true)).toBe(0);
 
-    expect(noteRecommandation(10, 10, false)).toBe(10);
-    expect(noteRecommandation(6, 10, false)).toBe(7);
-    expect(noteRecommandation(3, 10, false)).toBe(5);
-    expect(noteRecommandation(0, 10, false)).toBe(3);
-    expect(noteRecommandation(10, 10, true)).toBe(-5);
+    // Critère 5 : moyenne arrondie de la note du parrain, 3 sans note, −5 sur veto validé.
+    expect(noteRecommandation(10, false)).toBe(10);
+    expect(noteRecommandation(7.5, false)).toBe(8);
+    expect(noteRecommandation(7.4, false)).toBe(7);
+    expect(noteRecommandation(0, false)).toBe(0);
+    expect(noteRecommandation(null, false)).toBe(3);
+    expect(noteRecommandation(9, true)).toBe(-5);
 
     expect(scorePriorite({ urgence: 30, regularite: 25, coins: 18, niveau: 15, recommandation: 7 }).total).toBe(95);
   });

@@ -176,6 +176,52 @@ export class RecommandationTontineOrmEntity {
   creeLe: Date;
 }
 
+/** Une seule demande de note par membre et par vague (participation). */
+@Entity({ name: 'notes_parrain_tontine' })
+@Unique(['participationId'])
+export class NoteParrainTontineOrmEntity {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Index()
+  @Column({ name: 'groupe_id', type: 'uuid' })
+  groupeId: string;
+
+  @Column({ name: 'participation_id', type: 'uuid' })
+  participationId: string;
+
+  @Column({ name: 'filleul_membre_id', type: 'uuid' })
+  filleulMembreId: string;
+
+  @Index()
+  @Column({ name: 'parrain_membre_id', type: 'uuid' })
+  parrainMembreId: string;
+
+  @Column({ name: 'demandee_le', type: 'timestamptz' })
+  demandeeLe: Date;
+
+  @Column({ name: 'echeance_le', type: 'timestamptz' })
+  echeanceLe: Date;
+
+  @Column({ name: 'rappels_envoyes', type: 'int', default: 0 })
+  rappelsEnvoyes: number;
+
+  @Column({ name: 'note_fiabilite', type: 'int', nullable: true })
+  noteFiabilite: number | null;
+
+  @Column({ name: 'note_engagement', type: 'int', nullable: true })
+  noteEngagement: number | null;
+
+  @Column({ name: 'note_esprit_equipe', type: 'int', nullable: true })
+  noteEspritEquipe: number | null;
+
+  @Column({ name: 'note_integrite', type: 'int', nullable: true })
+  noteIntegrite: number | null;
+
+  @Column({ name: 'notee_le', type: 'timestamptz', nullable: true })
+  noteeLe: Date | null;
+}
+
 @Entity({ name: 'echanges_rang_tontine' })
 export class EchangeRangTontineOrmEntity {
   @PrimaryGeneratedColumn('uuid')
@@ -242,6 +288,7 @@ export const ENTITES_GARANTIES_TONTINE = [
   RelanceTontineOrmEntity,
   DeclarationUrgenceOrmEntity,
   RecommandationTontineOrmEntity,
+  NoteParrainTontineOrmEntity,
   EchangeRangTontineOrmEntity,
   ReclamationTontineOrmEntity,
 ];

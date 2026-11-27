@@ -84,6 +84,9 @@ export function getTontineCycle(levelKey) {
       tour: month.month,
       memberId: beneficiaries[0] ?? null,
       memberIds: beneficiaries,
+      // Les bénéficiaires du mois (plusieurs possibles), lus par les
+      // notifications "tour attribué" (voir Notifications/feeds.js).
+      members: beneficiaries.map((memberId) => ({ memberId, name: nameOf(memberId) })),
       memberName: beneficiaries.length
         ? beneficiaries.map(nameOf).join(" & ")
         : month.forDbc

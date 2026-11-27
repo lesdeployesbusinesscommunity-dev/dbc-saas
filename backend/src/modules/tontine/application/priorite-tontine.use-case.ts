@@ -17,7 +17,7 @@ import { EnregistrerAuditUseCase } from '../../gouvernance/application/enregistr
 
 /**
  * Ce qui nourrit le Score de Priorité DBC avant la publication du classement
- * (urgence, recommandations, vetos), puis les échanges de rangs après.
+ * (urgence, vetos), puis les échanges de rangs après.
  */
 @Injectable()
 export class PrioriteTontineUseCase {
@@ -67,14 +67,16 @@ export class PrioriteTontineUseCase {
     return decidee;
   }
 
-  // ——— Recommandations et vetos (critère 5) ———
+  // ——— Vetos (critère 5) ———
+  // La recommandation elle-même est la note du mentor-parrain (voir
+  // NotesParrainTontineService) ; un membre de la vague peut seulement poser
+  // un veto motivé, qui ne compte qu'une fois reconnu valide.
 
-  async voter(params: {
+  async poserVeto(params: {
     membreId: string;
     niveauId: number;
     candidatMembreId: string;
-    nature: 'recommandation' | 'veto';
-    motif?: string | null;
+    motif: string;
   }): Promise<RecommandationTontine> {
     const { groupe } = await this.maVagueAvantClassement(params.membreId, params.niveauId);
     const membres = await this.participations.listerParGroupe(groupe.id!);
@@ -82,14 +84,14 @@ export class PrioriteTontineUseCase {
       throw new BadRequestException("Ce membre ne fait pas partie de votre vague");
     }
     const deja = (await this.recommandations.listerParGroupe(groupe.id!)).find(
-      (v) => v.votantMembreId === params.membreId && v.candidatMembreId === params.candidatMembreId && v.nature === params.nature,
+      (v) => v.votantMembreId === params.membreId && v.candidatMembreId === params.candidatMembreId && v.nature === 'veto',
     );
     if (deja) return deja;
     const resultat = RecommandationTontine.creer({
       groupeId: groupe.id!,
       votantMembreId: params.membreId,
       candidatMembreId: params.candidatMembreId,
-      nature: params.nature,
+      nature: 'veto',
       motif: params.motif,
     });
     if (!resultat.succes) throw new BadRequestException(resultat.erreur);
@@ -174,6 +176,12 @@ export class PrioriteTontineUseCase {
     }
     await this.auditer('echange_rang_tontine', acteurId, { echangeId: decide.id, valide });
     return decide;
+  }
+
+  /** Ma dernière déclaration d'urgence dans cette vague (pour suivre sa validation), ou null. */
+  async maDerniereUrgence(groupeId: string, membreId: string): Promise<DeclarationUrgence | null> {
+    const miennes = (await this.urgences.listerParGroupe(groupeId)).filter((u) => u.membreId === membreId);
+    return miennes.sort((a, b) => b.creeLe.getTime() - a.creeLe.getTime())[0] ?? null;
   }
 
   // ——— Listes pour l'administration ———

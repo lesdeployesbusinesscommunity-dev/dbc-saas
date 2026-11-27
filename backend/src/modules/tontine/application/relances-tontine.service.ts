@@ -57,6 +57,19 @@ export class RelancesTontineService implements OnApplicationBootstrap, OnModuleD
     if (this.minuterie) clearInterval(this.minuterie);
   }
 
+  /** Le journal de l'escalade : les étapes déclenchées, avec le membre et sa vague. */
+  async journal(limite = 200) {
+    const relances = await this.relances.listerRecentes(limite);
+    return Promise.all(
+      relances.map(async (relance) => {
+        const participation = await this.participations.trouverParId(relance.participationId);
+        const groupe = participation ? await this.groupes.trouverParId(participation.groupeId) : null;
+        const membre = participation ? await this.membres.trouverParId(participation.membreId) : null;
+        return { relance, participation, groupe, nomMembre: membre?.nomComplet ?? 'Membre' };
+      }),
+    );
+  }
+
   async executer(maintenant = new Date()): Promise<BilanRelances> {
     const bilan: BilanRelances = { relances: 0, avances: 0, avancesImpossibles: 0 };
     for (const groupe of (await this.groupes.lister()).filter((g) => g.statut === 'en_cours')) {

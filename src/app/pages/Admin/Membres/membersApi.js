@@ -23,6 +23,7 @@ export function memberFromApi(member) {
     city: member.city ?? "",
     country: member.country ?? "",
     phone: member.phoneNumber ?? "",
+    whatsapp: member.phoneNumber ?? "",
     email: member.email ?? "",
     photo: member.photoUrl ?? null,
     sponsorName: member.sponsor?.name ?? null,
@@ -68,7 +69,8 @@ const profileFields = (form) => ({
 export function createPayload(levelKey, form) {
   return {
     ...profileFields(form),
-    phoneNumber: form.phone.trim(),
+    // Le formulaire appelle ce champ "whatsapp" (c'est le numéro de connexion).
+    phoneNumber: (form.whatsapp ?? form.phone ?? "").trim(),
     email: form.email?.trim() || undefined,
     temporaryPassword: form.temporaryPassword,
     levelCode: LEVEL_CODE_BY_KEY[levelKey] ?? levelKey,
