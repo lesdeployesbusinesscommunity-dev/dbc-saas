@@ -5,8 +5,9 @@
  *  - une vague regroupe des membres d'un même niveau, 11 au maximum ;
  *  - le 1er mois de cotisation de chaque membre revient à DBC, les 11 suivants
  *    alimentent la caisse de la vague ;
- *  - dès que la caisse couvre la cagnotte, le membre le plus ancien de la vague
- *    qui n'a pas encore "bouffé" la reçoit (voir TourTontine) ;
+ *  - dès que la caisse couvre la cagnotte, le premier membre dans l'ordre de
+ *    passage (Score de Priorité DBC) qui n'a pas encore "bouffé" la reçoit ;
+ *  - le parrain du groupe passe avant-dernier et le responsable dernier ;
  *  - aucune vague n'est bloquée faute de monde : avec moins de 11 membres, les
  *    bouffes sont simplement plus espacées.
  *
@@ -31,6 +32,8 @@ export class GroupeTontine {
     public responsableMembreId: string | null,
     public statut: StatutGroupeTontine,
     public readonly creeLe: Date,
+    public parrainMembreId: string | null,
+    public classementPublieLe: Date | null,
   ) {}
 
   static creer(params: {
@@ -53,6 +56,8 @@ export class GroupeTontine {
         params.responsableMembreId ?? null,
         'en_cours',
         new Date(),
+        null,
+        null,
       ),
     );
   }
@@ -66,6 +71,8 @@ export class GroupeTontine {
     responsableMembreId: string | null;
     statut: StatutGroupeTontine;
     creeLe: Date;
+    parrainMembreId: string | null;
+    classementPublieLe: Date | null;
   }): GroupeTontine {
     return new GroupeTontine(
       donnees.id,
@@ -76,6 +83,8 @@ export class GroupeTontine {
       donnees.responsableMembreId,
       donnees.statut,
       donnees.creeLe,
+      donnees.parrainMembreId,
+      donnees.classementPublieLe,
     );
   }
 
@@ -96,6 +105,19 @@ export class GroupeTontine {
     }
     this.responsableMembreId = membreId;
     return ResultatOperation.ok();
+  }
+
+  /** Parrain du groupe (mentor-parrain du mémoire) : il passe avant-dernier. */
+  designerParrain(membreId: string | null): ResultatOperation<void> {
+    if (this.statut !== 'en_cours') {
+      return ResultatOperation.echec('Impossible de changer le parrain d’une vague terminée');
+    }
+    this.parrainMembreId = membreId;
+    return ResultatOperation.ok();
+  }
+
+  marquerClassementPublie(date: Date): void {
+    this.classementPublieLe = date;
   }
 
   terminer(): ResultatOperation<void> {

@@ -34,6 +34,11 @@ export class ParticipationActiveService {
       if (!groupe || groupe.statut !== 'en_cours') {
         continue;
       }
+      // Un défunt (compte gelé) ou un démissionnaire qui n'avait pas bouffé ne cotise plus ;
+      // un démissionnaire qui a bouffé doit encore ses cotisations restantes (sa dette).
+      if (participation.statut === 'decede' || (participation.statut === 'demissionnaire' && !participation.aBouffe)) {
+        continue;
+      }
       if (participation.aBouffe) {
         const cotisations = await this.cotisations.listerParParticipation(participation.id!);
         if (cotisations.filter((c) => c.statut === 'payee').length >= COTISATIONS_PAR_MEMBRE) {

@@ -27,4 +27,10 @@ export class GroupeTontineOrmEntity {
 
   @Column({ name: 'cree_le', type: 'timestamptz' })
   creeLe: Date;
+
+  @Column({ name: 'parrain_membre_id', type: 'uuid', nullable: true })
+  parrainMembreId: string | null;
+
+  @Column({ name: 'classement_publie_le', type: 'timestamptz', nullable: true })
+  classementPublieLe: Date | null;
 }

@@ -5,7 +5,17 @@
  */
 import { ResultatOperation } from '../../../commun/domaine/resultat-operation';
 
-export const TYPES_NOTIFICATION_TONTINE = ['vague_rejointe', 'cotisation_payee', 'cagnotte_attribuee'] as const;
+export const TYPES_NOTIFICATION_TONTINE = [
+  'vague_rejointe',
+  'cotisation_payee',
+  'cagnotte_attribuee',
+  'relance_cotisation',
+  'classement_publie',
+  'priorite',
+  'sortie_membre',
+  'remboursement',
+  'reclamation',
+] as const;
 export type TypeNotificationTontine = (typeof TYPES_NOTIFICATION_TONTINE)[number];
 
 export class NotificationTontine {

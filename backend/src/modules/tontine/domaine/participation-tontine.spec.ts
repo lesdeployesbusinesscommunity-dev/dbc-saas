@@ -13,9 +13,13 @@ describe('ajouterMois', () => {
 });
 
 describe('ParticipationTontine (domaine)', () => {
-  it('refuse un rang hors de 1 à 11', () => {
+  it('refuse un rang qui n’est pas un entier positif', () => {
     expect(ParticipationTontine.creer({ groupeId: 'g1', membreId: 'm', rang: 0 }).succes).toBe(false);
-    expect(ParticipationTontine.creer({ groupeId: 'g1', membreId: 'm', rang: 12 }).succes).toBe(false);
+    expect(ParticipationTontine.creer({ groupeId: 'g1', membreId: 'm', rang: 1.5 }).succes).toBe(false);
+  });
+
+  it('accepte un rang au-delà de 11 : un nouveau venu remplace un membre sorti de la vague', () => {
+    expect(ParticipationTontine.creer({ groupeId: 'g1', membreId: 'm', rang: 12 }).succes).toBe(true);
   });
 
   it('doit sa 1re cotisation dès son entrée, puis une par mois, 12 au total', () => {

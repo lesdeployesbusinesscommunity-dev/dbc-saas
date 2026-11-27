@@ -5,12 +5,14 @@
  *   a_verser  → la caisse couvrait la cagnotte : le bénéficiaire est désigné
  *               (le plus ancien qui n'a pas encore bouffé), la cagnotte est
  *               sortie de la caisse et attend d'être versée ;
- *   verse     → la cagnotte a été remise au bénéficiaire.
+ *   verse     → la cagnotte a été remise au bénéficiaire, après DEUX
+ *               signatures d'administrateurs différents (garantie n°8).
  *
  * Machine à états stricte (cahier de conception) : un seul tour en_cours à la
  * fois par vague, garanti jusqu'en base par un index unique partiel.
  */
 import { ResultatOperation } from '../../../commun/domaine/resultat-operation';
+import { signerVersement } from './regles-garanties';
 
 export const STATUTS_TOUR_TONTINE = ['en_cours', 'a_verser', 'verse'] as const;
 export type StatutTourTontine = (typeof STATUTS_TOUR_TONTINE)[number];
@@ -26,10 +28,11 @@ export class TourTontine {
     public readonly ouvertLe: Date,
     public clotureLe: Date | null,
     public verseLe: Date | null,
+    public premierSignataireId: string | null,
   ) {}
 
   static ouvrir(params: { groupeId: string; numero: number; montant: number }): TourTontine {
-    return new TourTontine(undefined, params.groupeId, params.numero, 'en_cours', null, params.montant, new Date(), null, null);
+    return new TourTontine(undefined, params.groupeId, params.numero, 'en_cours', null, params.montant, new Date(), null, null, null);
   }
 
   static depuisPersistance(donnees: {
@@ -42,6 +45,7 @@ export class TourTontine {
     ouvertLe: Date;
     clotureLe: Date | null;
     verseLe: Date | null;
+    premierSignataireId: string | null;
   }): TourTontine {
     return new TourTontine(
       donnees.id,
@@ -53,6 +57,7 @@ export class TourTontine {
       donnees.ouvertLe,
       donnees.clotureLe,
       donnees.verseLe,
+      donnees.premierSignataireId,
     );
   }
 
@@ -72,12 +77,24 @@ export class TourTontine {
     return ResultatOperation.ok();
   }
 
-  marquerVerse(date: Date): ResultatOperation<void> {
+  /**
+   * Signature du versement par un administrateur. La première signature est
+   * enregistrée ; la seconde, d'un autre administrateur, marque la cagnotte
+   * versée. Renvoie vrai quand le versement est complet.
+   */
+  signerVersement(signataireId: string | null | undefined, date: Date): ResultatOperation<boolean> {
     if (this.statut !== 'a_verser') {
-      return ResultatOperation.echec('Seule une cagnotte à verser peut être marquée versée');
+      return ResultatOperation.echec('Seule une cagnotte à verser peut être signée');
     }
-    this.statut = 'verse';
-    this.verseLe = date;
-    return ResultatOperation.ok();
+    const resultat = signerVersement({ premierSignataireId: this.premierSignataireId }, signataireId);
+    if ('erreur' in resultat) {
+      return ResultatOperation.echec(resultat.erreur);
+    }
+    this.premierSignataireId = resultat.premierSignataireId;
+    if (resultat.complet) {
+      this.statut = 'verse';
+      this.verseLe = date;
+    }
+    return ResultatOperation.ok(resultat.complet);
   }
 }

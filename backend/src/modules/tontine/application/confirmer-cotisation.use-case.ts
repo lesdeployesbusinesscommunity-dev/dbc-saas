@@ -6,6 +6,7 @@ import { ParticipationTontineRepositoryPort } from '../domaine/participation-ton
 import { GroupeTontineRepositoryPort } from '../domaine/groupe-tontine.repository.port';
 import { TourTontine } from '../domaine/tour-tontine';
 import { CloturerToursUseCase } from './cloturer-tours.use-case';
+import { FondsReserveService } from './fonds-reserve.service';
 import { NotifierMembreTontineService } from './notifier-membre-tontine.service';
 import { PaiementRepositoryPort } from '../../paiements/domaine/paiement.repository.port';
 import { MembreRepositoryPort } from '../../adhesion/domaine/membre.repository.port';
@@ -39,6 +40,7 @@ export class ConfirmerCotisationUseCase {
     private readonly membres: MembreRepositoryPort,
     private readonly enregistrerAudit: EnregistrerAuditUseCase,
     private readonly reclamerGainCoins: ReclamerGainCoinsUseCase,
+    private readonly fondsReserve: FondsReserveService,
   ) {}
 
   async executer(
@@ -70,6 +72,22 @@ export class ConfirmerCotisationUseCase {
       throw new BadRequestException(resultat.erreur);
     }
     const confirmee = await this.cotisations.sauvegarder(cotisation);
+
+    // Fonds de Réserve : les 5 % et la pénalité éventuelle ; et s'il avait avancé cette cotisation, il récupère sa mise.
+    const reference = { groupeId: groupe.id!, participationId: participation.id!, numeroCotisation: confirmee.numero };
+    await this.fondsReserve.crediter({
+      ...reference,
+      type: 'contribution',
+      montant: confirmee.contributionFrs,
+      libelle: `5 % de la cotisation ${confirmee.numero} — vague n°${groupe.numero}`,
+    });
+    await this.fondsReserve.crediter({
+      ...reference,
+      type: 'penalite',
+      montant: confirmee.penalite,
+      libelle: `Pénalité de retard sur la cotisation ${confirmee.numero} — vague n°${groupe.numero}`,
+    });
+    await this.fondsReserve.rembourserAvanceSiBesoin(reference);
 
     if (groupe.responsableMembreId) {
       const membre = await this.membres.trouverParId(confirmee.membreId);

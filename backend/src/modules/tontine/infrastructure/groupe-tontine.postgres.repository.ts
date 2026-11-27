@@ -22,6 +22,8 @@ export class GroupeTontinePostgresRepository implements GroupeTontineRepositoryP
       responsableMembreId: groupe.responsableMembreId,
       statut: groupe.statut,
       creeLe: groupe.creeLe,
+      parrainMembreId: groupe.parrainMembreId,
+      classementPublieLe: groupe.classementPublieLe,
     });
     return this.versDomaine(ligne);
   }
@@ -59,6 +61,8 @@ export class GroupeTontinePostgresRepository implements GroupeTontineRepositoryP
       responsableMembreId: ligne.responsableMembreId,
       statut: ligne.statut,
       creeLe: ligne.creeLe,
+      parrainMembreId: ligne.parrainMembreId ?? null,
+      classementPublieLe: ligne.classementPublieLe ?? null,
     });
   }
 }

@@ -23,6 +23,7 @@ export class TourTontinePostgresRepository implements TourTontineRepositoryPort 
       ouvertLe: tour.ouvertLe,
       clotureLe: tour.clotureLe,
       verseLe: tour.verseLe,
+      premierSignataireId: tour.premierSignataireId,
     });
     return this.versDomaine(ligne);
   }
@@ -54,6 +55,7 @@ export class TourTontinePostgresRepository implements TourTontineRepositoryPort 
       ouvertLe: ligne.ouvertLe,
       clotureLe: ligne.clotureLe,
       verseLe: ligne.verseLe,
+      premierSignataireId: ligne.premierSignataireId ?? null,
     });
   }
 }

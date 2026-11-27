@@ -1,8 +1,10 @@
 /**
  * Entité de domaine pure. Reflète "Cotisation" du cahier de conception,
- * module 4. Le dépôt du membre = cotisation + frais de retrait, pour que le
- * bénéficiaire reçoive la cagnotte complète une fois les frais Mobile Money
- * déduits. Seul le montant de la cotisation (hors frais) alimente la caisse.
+ * module 4. Le dépôt du membre = cotisation + frais de retrait + 5 % pour le
+ * Fonds de Réserve de Solidarité + pénalité de retard éventuelle (voir
+ * regles-garanties.ts). Seul le montant de la cotisation alimente la caisse :
+ * la cagnotte promise (11 × cotisation) reste intacte ; le FRS reçoit les 5 %
+ * et la pénalité.
  *
  * La cotisation n° 1 de chaque membre revient à DBC ; les n° 2 à 12 vont dans
  * la caisse de la vague.
@@ -28,6 +30,8 @@ export class CotisationTontine {
     public readonly numero: number,
     public readonly montant: number,
     public readonly fraisRetrait: number,
+    public readonly contributionFrs: number,
+    public readonly penalite: number,
     public readonly cleIdempotencePaiement: string,
     public statut: StatutCotisation,
     public payeeLe: Date | null,
@@ -42,6 +46,8 @@ export class CotisationTontine {
     numero: number;
     montant: number;
     fraisRetrait: number;
+    contributionFrs?: number;
+    penalite?: number;
     cleIdempotencePaiement: string;
   }): ResultatOperation<CotisationTontine> {
     if (!Number.isInteger(params.numero) || params.numero < 1 || params.numero > COTISATIONS_PAR_MEMBRE) {
@@ -53,6 +59,9 @@ export class CotisationTontine {
     if (params.fraisRetrait < 0) {
       return ResultatOperation.echec('Les frais de retrait ne peuvent pas être négatifs');
     }
+    if ((params.contributionFrs ?? 0) < 0 || (params.penalite ?? 0) < 0) {
+      return ResultatOperation.echec('La contribution au Fonds de Réserve et la pénalité ne peuvent pas être négatives');
+    }
     return ResultatOperation.ok(
       new CotisationTontine(
         undefined,
@@ -62,6 +71,8 @@ export class CotisationTontine {
         params.numero,
         params.montant,
         params.fraisRetrait,
+        params.contributionFrs ?? 0,
+        params.penalite ?? 0,
         params.cleIdempotencePaiement,
         'en_attente',
         null,
@@ -79,6 +90,8 @@ export class CotisationTontine {
     numero: number;
     montant: number;
     fraisRetrait: number;
+    contributionFrs: number;
+    penalite: number;
     cleIdempotencePaiement: string;
     statut: StatutCotisation;
     payeeLe: Date | null;
@@ -93,6 +106,8 @@ export class CotisationTontine {
       donnees.numero,
       donnees.montant,
       donnees.fraisRetrait,
+      donnees.contributionFrs,
+      donnees.penalite,
       donnees.cleIdempotencePaiement,
       donnees.statut,
       donnees.payeeLe,
@@ -107,7 +122,7 @@ export class CotisationTontine {
 
   /** Montant total que le membre dépose via Mobile Money. */
   get montantADeposer(): number {
-    return this.montant + this.fraisRetrait;
+    return this.montant + this.fraisRetrait + this.contributionFrs + this.penalite;
   }
 
   confirmer(payeeLe: Date, echeance: Date): ResultatOperation<void> {

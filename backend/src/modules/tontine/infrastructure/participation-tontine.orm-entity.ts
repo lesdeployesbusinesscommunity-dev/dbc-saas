@@ -23,4 +23,16 @@ export class ParticipationTontineOrmEntity {
 
   @Column({ name: 'beneficiaire_le', type: 'timestamptz', nullable: true })
   beneficiaireLe: Date | null;
+
+  @Column({ type: 'varchar', default: 'active' })
+  statut: string;
+
+  @Column({ name: 'quitte_le', type: 'timestamptz', nullable: true })
+  quitteLe: Date | null;
+
+  @Column({ name: 'ordre_passage', type: 'int', nullable: true })
+  ordrePassage: number | null;
+
+  @Column({ name: 'score_priorite', type: 'int', nullable: true })
+  scorePriorite: number | null;
 }

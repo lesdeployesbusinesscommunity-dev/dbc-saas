@@ -31,6 +31,12 @@ export class CotisationTontineOrmEntity {
   @Column({ name: 'frais_retrait', type: 'numeric', precision: 14, scale: 2 })
   fraisRetrait: number;
 
+  @Column({ name: 'contribution_frs', type: 'numeric', precision: 14, scale: 2, default: 0 })
+  contributionFrs: number;
+
+  @Column({ type: 'numeric', precision: 14, scale: 2, default: 0 })
+  penalite: number;
+
   @Column({ name: 'cle_idempotence_paiement', type: 'varchar', unique: true })
   cleIdempotencePaiement: string;
 

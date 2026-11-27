@@ -7,6 +7,8 @@ import { FraisRetraitTontineRepositoryPort } from '../domaine/frais-retrait-tont
 import { GroupeTontine } from '../domaine/groupe-tontine';
 import { ParticipationActiveService } from './participation-active.service';
 import { ConfirmerCotisationUseCase } from './confirmer-cotisation.use-case';
+import { HistoriqueMembreTontineService } from './historique-membre-tontine.service';
+import { contributionFondsReserve, joursDeRetard, penaliteRetard } from '../domaine/regles-garanties';
 import { InitierPaiementUseCase } from '../../paiements/application/initier-paiement.use-case';
 import { PaiementRepositoryPort } from '../../paiements/domaine/paiement.repository.port';
 
@@ -19,7 +21,8 @@ export interface CotiserCommande {
 
 /**
  * Cas d'utilisation 4.3 — initie le paiement de la prochaine cotisation du
- * membre (cotisation + frais de retrait du niveau). La confirmation arrive
+ * membre : cotisation + frais de retrait du niveau + 5 % pour le Fonds de
+ * Réserve + pénalité si l'échéance est dépassée (barème du mémoire). La confirmation arrive
  * avec le callback du fournisseur — voir ConfirmerCotisationUseCase.
  *
  * Une seule cotisation peut être en attente à la fois : tant que son paiement
@@ -35,6 +38,7 @@ export class CotiserUseCase {
     private readonly confirmerCotisation: ConfirmerCotisationUseCase,
     private readonly initierPaiement: InitierPaiementUseCase,
     private readonly paiements: PaiementRepositoryPort,
+    private readonly historique: HistoriqueMembreTontineService,
   ) {}
 
   async executer(commande: CotiserCommande): Promise<{ cotisation: CotisationTontine; groupe: GroupeTontine }> {
@@ -66,13 +70,23 @@ export class CotiserUseCase {
     }
 
     const fraisNiveau = await this.frais.trouverParNiveau(groupe.niveauId);
+    const numero = payees + 1;
+    const maintenant = new Date();
+    const retards = (await this.historique.consulter(commande.membreId, maintenant)).retards;
+    const penalite = penaliteRetard(
+      joursDeRetard(participation.echeance(numero), maintenant),
+      retards,
+      groupe.cotisationMensuelle,
+    );
     const resultat = CotisationTontine.creer({
       participationId: participation.id!,
       groupeId: groupe.id!,
       membreId: commande.membreId,
-      numero: payees + 1,
+      numero,
       montant: groupe.cotisationMensuelle,
       fraisRetrait: fraisNiveau?.montant ?? 0,
+      contributionFrs: contributionFondsReserve(groupe.cotisationMensuelle),
+      penalite: penalite.montant,
       cleIdempotencePaiement: `${PREFIXE_CLE_PAIEMENT_COTISATION}${randomUUID()}`,
     });
     if (!resultat.succes) {

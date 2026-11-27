@@ -4,6 +4,7 @@ import { GroupeTontineRepositoryPort } from '../../tontine/domaine/groupe-tontin
 import { TourTontineRepositoryPort } from '../../tontine/domaine/tour-tontine.repository.port';
 import { ParticipationTontineRepositoryPort } from '../../tontine/domaine/participation-tontine.repository.port';
 import { CotisationTontineRepositoryPort } from '../../tontine/domaine/cotisation-tontine.repository.port';
+import { MouvementCaisseTontineRepositoryPort } from '../../tontine/domaine/garanties.repository.ports';
 import { COTISATIONS_PAR_MEMBRE } from '../../tontine/domaine/participation-tontine';
 import { calculerCaisse } from '../../tontine/domaine/caisse';
 import { NiveauAdhesionRepositoryPort } from '../../adhesion/domaine/niveau-adhesion.repository.port';
@@ -37,6 +38,7 @@ export class FinancesAdminService {
     private readonly participations: ParticipationTontineRepositoryPort,
     private readonly cotisations: CotisationTontineRepositoryPort,
     private readonly niveaux: NiveauAdhesionRepositoryPort,
+    private readonly mouvementsCaisse: MouvementCaisseTontineRepositoryPort,
   ) {}
 
   async parNiveau(annuaire: Annuaire): Promise<FinancesNiveau[]> {
@@ -70,8 +72,9 @@ export class FinancesAdminService {
         finances.toursClotures += tours.filter((t) => t.statut !== 'en_cours').length;
         if (groupe.statut !== 'en_cours') continue;
 
-        finances.caisseActuelle += calculerCaisse(cotisations, tours);
-        const membres = await this.participations.listerParGroupe(groupe.id!);
+        finances.caisseActuelle += calculerCaisse(cotisations, tours, await this.mouvementsCaisse.listerParGroupe(groupe.id!));
+        // Démissionnaires et défunts ne sont plus attendus chaque mois.
+        const membres = (await this.participations.listerParGroupe(groupe.id!)).filter((p) => p.estActive);
         finances.cotisationsAttendues += membres.length;
         const aCotiseCeMois = (participationId: string | undefined) =>
           payees.some((c) => c.participationId === participationId && c.payeeLe && c.payeeLe >= debutDuMois);

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { TontineController } from './interface/tontine.controller';
+import { GarantiesTontineController } from './interface/garanties-tontine.controller';
 import { CreerGroupeTontineUseCase } from './application/creer-groupe-tontine.use-case';
 import { RejoindreTontineUseCase } from './application/rejoindre-tontine.use-case';
 import { CotiserUseCase } from './application/cotiser.use-case';
@@ -14,6 +15,35 @@ import { ConsulterTableauDeBordVagueUseCase } from './application/consulter-tabl
 import { NotifierMembreTontineService } from './application/notifier-membre-tontine.service';
 import { ParticipationActiveService } from './application/participation-active.service';
 import { AffectationVagueService } from './application/affectation-vague.service';
+import { FondsReserveService } from './application/fonds-reserve.service';
+import { HistoriqueMembreTontineService } from './application/historique-membre-tontine.service';
+import { ClassementVagueService } from './application/classement-vague.service';
+import { SortieMembreTontineUseCase } from './application/sortie-membre-tontine.use-case';
+import { PrioriteTontineUseCase } from './application/priorite-tontine.use-case';
+import { ReclamationsTontineUseCase } from './application/reclamations-tontine.use-case';
+import { RemboursementsTontineUseCase } from './application/remboursements-tontine.use-case';
+import { RelancesTontineService } from './application/relances-tontine.service';
+import {
+  DeclarationUrgenceRepositoryPort,
+  EchangeRangTontineRepositoryPort,
+  MouvementCaisseTontineRepositoryPort,
+  MouvementFondsReserveRepositoryPort,
+  RecommandationTontineRepositoryPort,
+  ReclamationTontineRepositoryPort,
+  RelanceTontineRepositoryPort,
+  RemboursementTontineRepositoryPort,
+} from './domaine/garanties.repository.ports';
+import { ENTITES_GARANTIES_TONTINE } from './infrastructure/garanties.orm-entities';
+import {
+  DeclarationUrgencePostgresRepository,
+  EchangeRangTontinePostgresRepository,
+  MouvementCaisseTontinePostgresRepository,
+  MouvementFondsReservePostgresRepository,
+  RecommandationTontinePostgresRepository,
+  ReclamationTontinePostgresRepository,
+  RelanceTontinePostgresRepository,
+  RemboursementTontinePostgresRepository,
+} from './infrastructure/garanties.postgres.repositories';
 import { GroupeTontineRepositoryPort } from './domaine/groupe-tontine.repository.port';
 import { ParticipationTontineRepositoryPort } from './domaine/participation-tontine.repository.port';
 import { CotisationTontineRepositoryPort } from './domaine/cotisation-tontine.repository.port';
@@ -42,13 +72,15 @@ import { AdhesionModule } from '../adhesion/adhesion.module';
 import { PaiementsModule } from '../paiements/paiements.module';
 import { GamificationModule } from '../gamification/gamification.module';
 import { GouvernanceModule } from '../gouvernance/gouvernance.module';
+import { ReseauMlmModule } from '../reseau-mlm/reseau-mlm.module';
 
 /**
  * Module 4 — Tontine, par vagues de 11 membres maximum d'un même niveau (voir
  * domaine/groupe-tontine.ts pour les règles). Dépend d'Adhésion (niveaux,
  * membres), de Paiements (encaissement des cotisations, et abonnement au
  * callback pour les confirmer automatiquement), de Gamification (coins
- * "tontine sans échec") et de Gouvernance (journal d'audit).
+ * "tontine sans échec"), de Gouvernance (journal d'audit) et du Réseau MLM
+ * (parrains, pour le Score de Priorité et les relances).
  */
 @Module({
   imports: [
@@ -60,13 +92,16 @@ import { GouvernanceModule } from '../gouvernance/gouvernance.module';
       InscriptionAttenteTontineOrmEntity,
       FraisRetraitTontineOrmEntity,
       NotificationTontineOrmEntity,
+      ...ENTITES_GARANTIES_TONTINE,
     ]),
     AdhesionModule,
     PaiementsModule,
     GamificationModule,
     GouvernanceModule,
+    // Parrain MLM : critère 5 du Score de Priorité et 3e niveau de relance.
+    ReseauMlmModule,
   ],
-  controllers: [TontineController],
+  controllers: [TontineController, GarantiesTontineController],
   providers: [
     CreerGroupeTontineUseCase,
     RejoindreTontineUseCase,
@@ -82,6 +117,15 @@ import { GouvernanceModule } from '../gouvernance/gouvernance.module';
     ParticipationActiveService,
     AffectationVagueService,
     AbonnementPaiementsTontine,
+    // Garanties (section 3.6 du mémoire)
+    FondsReserveService,
+    HistoriqueMembreTontineService,
+    ClassementVagueService,
+    SortieMembreTontineUseCase,
+    PrioriteTontineUseCase,
+    ReclamationsTontineUseCase,
+    RemboursementsTontineUseCase,
+    RelancesTontineService,
     // Le domaine/application dépend des PORTS (abstraits), jamais des implémentations.
     { provide: GroupeTontineRepositoryPort, useClass: GroupeTontinePostgresRepository },
     { provide: ParticipationTontineRepositoryPort, useClass: ParticipationTontinePostgresRepository },
@@ -91,6 +135,14 @@ import { GouvernanceModule } from '../gouvernance/gouvernance.module';
     { provide: FraisRetraitTontineRepositoryPort, useClass: FraisRetraitTontinePostgresRepository },
     { provide: NotificationTontineRepositoryPort, useClass: NotificationTontinePostgresRepository },
     { provide: NotificateurTontinePort, useClass: NotificateurTontineWhatsAppSimule },
+    { provide: MouvementFondsReserveRepositoryPort, useClass: MouvementFondsReservePostgresRepository },
+    { provide: MouvementCaisseTontineRepositoryPort, useClass: MouvementCaisseTontinePostgresRepository },
+    { provide: RemboursementTontineRepositoryPort, useClass: RemboursementTontinePostgresRepository },
+    { provide: RelanceTontineRepositoryPort, useClass: RelanceTontinePostgresRepository },
+    { provide: DeclarationUrgenceRepositoryPort, useClass: DeclarationUrgencePostgresRepository },
+    { provide: RecommandationTontineRepositoryPort, useClass: RecommandationTontinePostgresRepository },
+    { provide: EchangeRangTontineRepositoryPort, useClass: EchangeRangTontinePostgresRepository },
+    { provide: ReclamationTontineRepositoryPort, useClass: ReclamationTontinePostgresRepository },
   ],
   // Pour l'espace membre (niveaux du membre, retards de ses filleuls, activité) et l'espace admin
   // (bénéficiaires, membres en vague) — voir EspaceMembreModule et EspaceAdminModule.
@@ -101,6 +153,7 @@ import { GouvernanceModule } from '../gouvernance/gouvernance.module';
     CotisationTontineRepositoryPort,
     TourTontineRepositoryPort,
     InscriptionAttenteTontineRepositoryPort,
+    MouvementCaisseTontineRepositoryPort,
   ],
 })
 export class TontineModule {}

@@ -36,4 +36,7 @@ export class TourTontineOrmEntity {
 
   @Column({ name: 'verse_le', type: 'timestamptz', nullable: true })
   verseLe: Date | null;
+
+  @Column({ name: 'premier_signataire_id', type: 'uuid', nullable: true })
+  premierSignataireId: string | null;
 }

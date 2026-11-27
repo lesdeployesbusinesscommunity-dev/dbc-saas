@@ -1,4 +1,4 @@
-import { Body, Controller, Get, NotFoundException, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, NotFoundException, Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { CreerGroupeTontineUseCase } from '../application/creer-groupe-tontine.use-case';
 import { RejoindreTontineUseCase } from '../application/rejoindre-tontine.use-case';
@@ -38,6 +38,8 @@ function versReponseVague(groupe: GroupeTontine) {
     monthlyContribution: groupe.cotisationMensuelle,
     payoutAmount: groupe.montantCagnotte,
     responsibleMemberId: groupe.responsableMembreId,
+    sponsorMemberId: groupe.parrainMembreId,
+    rankingPublishedAt: groupe.classementPublieLe,
     status: groupe.statut,
     createdAt: groupe.creeLe,
   };
@@ -50,6 +52,8 @@ function versReponseCotisation(cotisation: CotisationTontine) {
     destination: cotisation.destination,
     amount: cotisation.montant,
     withdrawalFee: cotisation.fraisRetrait,
+    reserveFundContribution: cotisation.contributionFrs,
+    latePenalty: cotisation.penalite,
     amountToDeposit: cotisation.montantADeposer,
     status: cotisation.statut,
     paidAt: cotisation.payeeLe,
@@ -68,6 +72,7 @@ function versReponseTour(tour: TourTontine) {
     openedAt: tour.ouvertLe,
     closedAt: tour.clotureLe,
     paidOutAt: tour.verseLe,
+    firstSignedBy: tour.premierSignataireId,
   };
 }
 
@@ -209,7 +214,7 @@ export class TontineController {
       wave: vague
         ? {
             ...versReponseVague(vague.groupe),
-            myRank: vague.participation.rang,
+            myRank: vague.membres.find((m) => m.estMoi)?.rang ?? vague.participation.rang,
             joinedAt: vague.participation.rejointLe,
             receivedPayoutAt: vague.participation.beneficiaireLe,
             membersBeforeMe: vague.membresAvantMoi,
@@ -365,9 +370,13 @@ export class TontineController {
   @Post('tours/:id/verser')
   @UseGuards(AdminSecretGuard)
   @ApiHeader({ name: 'x-admin-secret', required: true })
-  @ApiOperation({ summary: 'Indiquer que la cagnotte a été remise au bénéficiaire (Administrateur)' })
-  async verser(@Param('id', ParseUUIDPipe) id: string) {
-    return versReponseTour(await this.verserCagnotte.executer({ tourId: id }));
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'Signer la remise d’une cagnotte (Administrateur connecté) — deux administrateurs différents doivent signer pour qu’elle soit versée',
+  })
+  async verser(@Param('id', ParseUUIDPipe) id: string, @Req() requete: { adminId?: string }) {
+    return versReponseTour(await this.verserCagnotte.executer({ tourId: id, signataireId: requete.adminId }));
   }
 
   @Post('cotisations/:id/confirmer')

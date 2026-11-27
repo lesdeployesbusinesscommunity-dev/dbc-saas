@@ -21,6 +21,8 @@ export class CotisationTontinePostgresRepository implements CotisationTontineRep
       numero: cotisation.numero,
       montant: cotisation.montant,
       fraisRetrait: cotisation.fraisRetrait,
+      contributionFrs: cotisation.contributionFrs,
+      penalite: cotisation.penalite,
       cleIdempotencePaiement: cotisation.cleIdempotencePaiement,
       statut: cotisation.statut,
       payeeLe: cotisation.payeeLe,
@@ -60,6 +62,8 @@ export class CotisationTontinePostgresRepository implements CotisationTontineRep
       // pg renvoie les colonnes numeric en string pour ne pas perdre de précision.
       montant: Number(ligne.montant),
       fraisRetrait: Number(ligne.fraisRetrait),
+      contributionFrs: Number(ligne.contributionFrs ?? 0),
+      penalite: Number(ligne.penalite ?? 0),
       cleIdempotencePaiement: ligne.cleIdempotencePaiement,
       statut: ligne.statut,
       payeeLe: ligne.payeeLe,

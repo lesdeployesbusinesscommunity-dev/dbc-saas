@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { calculerCaisse } from '../domaine/caisse';
+import { contributionFondsReserve } from '../domaine/regles-garanties';
+import { MouvementCaisseTontineRepositoryPort } from '../domaine/garanties.repository.ports';
 import { MoisVague, calculerCalendrierVague } from '../domaine/calendrier-vague';
 import { CotisationTontine } from '../domaine/cotisation-tontine';
 import { CotisationTontineRepositoryPort } from '../domaine/cotisation-tontine.repository.port';
@@ -7,7 +9,7 @@ import { GroupeTontine } from '../domaine/groupe-tontine';
 import { GroupeTontineRepositoryPort } from '../domaine/groupe-tontine.repository.port';
 import { InscriptionAttenteTontine } from '../domaine/inscription-attente-tontine';
 import { InscriptionAttenteTontineRepositoryPort } from '../domaine/inscription-attente-tontine.repository.port';
-import { COTISATIONS_PAR_MEMBRE, ParticipationTontine } from '../domaine/participation-tontine';
+import { COTISATIONS_PAR_MEMBRE, ParticipationTontine, placesDePassage } from '../domaine/participation-tontine';
 import { ParticipationTontineRepositoryPort } from '../domaine/participation-tontine.repository.port';
 import { TourTontineRepositoryPort } from '../domaine/tour-tontine.repository.port';
 import { FraisRetraitTontineRepositoryPort } from '../domaine/frais-retrait-tontine.repository.port';
@@ -81,6 +83,7 @@ export class ConsulterMaTontineUseCase {
     private readonly attente: InscriptionAttenteTontineRepositoryPort,
     private readonly membres: MembreRepositoryPort,
     private readonly niveaux: NiveauAdhesionRepositoryPort,
+    private readonly mouvementsCaisse: MouvementCaisseTontineRepositoryPort,
   ) {}
 
   async executer(membreId: string, niveauId: number): Promise<VueTontineMembre> {
@@ -103,13 +106,20 @@ export class ConsulterMaTontineUseCase {
 
   private async maVague(membreId: string, groupe: GroupeTontine, participation: ParticipationTontine): Promise<MaVague> {
     const maintenant = new Date();
-    const [cotisationsVague, tours, membresVague, fraisNiveau] = await Promise.all([
+    const [cotisationsVague, tours, toutesParticipations, fraisNiveau, mouvements] = await Promise.all([
       this.cotisations.listerParGroupe(groupe.id!),
       this.tours.listerParGroupe(groupe.id!),
       this.participations.listerParGroupe(groupe.id!),
       this.frais.trouverParNiveau(groupe.niveauId),
+      this.mouvementsCaisse.listerParGroupe(groupe.id!),
     ]);
-    const caisse = calculerCaisse(cotisationsVague, tours);
+    const caisse = calculerCaisse(cotisationsVague, tours, mouvements);
+    // Ordre de passage (Score de Priorité DBC) ; les membres sortis n'y figurent plus.
+    const places = placesDePassage(toutesParticipations);
+    const membresVague = toutesParticipations
+      .filter((p) => places.has(p.id!))
+      .sort((a, b) => places.get(a.id!)! - places.get(b.id!)!);
+    const rangDe = (p: ParticipationTontine) => places.get(p.id!) ?? p.rang;
 
     const membres: MembreDeLaVague[] = [];
     for (const p of membresVague) {
@@ -121,7 +131,7 @@ export class ConsulterMaTontineUseCase {
         membreId: p.membreId,
         nom: membre?.nomComplet ?? 'Membre',
         ville: [membre?.profil.ville, membre?.profil.pays].filter(Boolean).join(', ') || null,
-        rang: p.rang,
+        rang: rangDe(p),
         estMoi: p.membreId === membreId,
         historique: Array.from({ length: attendues }, (_, i) => numerosPayes.has(i + 1)),
         cotisationsPayees: siennes.length,
@@ -141,7 +151,7 @@ export class ConsulterMaTontineUseCase {
         const payees = cotisationsVague.filter((c) => c.participationId === p.id && c.statut === 'payee');
         return {
           membreId: p.membreId,
-          rang: p.rang,
+          rang: rangDe(p),
           beneficiaireLe: p.beneficiaireLe,
           cotisationsCaisseRestantes: COTISATIONS_PAR_MEMBRE - 1 - payees.filter((c) => c.destination === 'caisse').length,
         };
@@ -159,10 +169,11 @@ export class ConsulterMaTontineUseCase {
       enRetard: moi.enRetard,
       prochaineEcheance:
         moi.cotisationsPayees < COTISATIONS_PAR_MEMBRE ? participation.echeance(moi.cotisationsPayees + 1) : null,
-      montantProchainDepot: groupe.cotisationMensuelle + (fraisNiveau?.montant ?? 0),
+      montantProchainDepot:
+        groupe.cotisationMensuelle + (fraisNiveau?.montant ?? 0) + contributionFondsReserve(groupe.cotisationMensuelle),
       membresAvantMoi: participation.aBouffe
         ? null
-        : membresVague.filter((m) => !m.aBouffe && m.rang < participation.rang).length,
+        : membresVague.filter((m) => !m.aBouffe && rangDe(m) < rangDe(participation)).length,
       caisse,
       membres,
       calendrier,

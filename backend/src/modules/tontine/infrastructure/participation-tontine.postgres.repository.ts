@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { ParticipationTontine } from '../domaine/participation-tontine';
+import { ParticipationTontine, StatutParticipation } from '../domaine/participation-tontine';
 import { ParticipationTontineRepositoryPort } from '../domaine/participation-tontine.repository.port';
 import { ParticipationTontineOrmEntity } from './participation-tontine.orm-entity';
 
@@ -20,6 +20,10 @@ export class ParticipationTontinePostgresRepository implements ParticipationTont
       rang: participation.rang,
       rejointLe: participation.rejointLe,
       beneficiaireLe: participation.beneficiaireLe,
+      statut: participation.statut,
+      quitteLe: participation.quitteLe,
+      ordrePassage: participation.ordrePassage,
+      scorePriorite: participation.scorePriorite,
     });
     return this.versDomaine(ligne);
   }
@@ -47,6 +51,10 @@ export class ParticipationTontinePostgresRepository implements ParticipationTont
       rang: ligne.rang,
       rejointLe: ligne.rejointLe,
       beneficiaireLe: ligne.beneficiaireLe,
+      statut: (ligne.statut ?? 'active') as StatutParticipation,
+      quitteLe: ligne.quitteLe ?? null,
+      ordrePassage: ligne.ordrePassage ?? null,
+      scorePriorite: ligne.scorePriorite ?? null,
     });
   }
 }

@@ -1,5 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { calculerCaisse } from '../domaine/caisse';
+import { placesDePassage } from '../domaine/participation-tontine';
+import { MouvementCaisseTontineRepositoryPort } from '../domaine/garanties.repository.ports';
 import { GroupeTontine } from '../domaine/groupe-tontine';
 import { GroupeTontineRepositoryPort } from '../domaine/groupe-tontine.repository.port';
 import { ParticipationTontineRepositoryPort } from '../domaine/participation-tontine.repository.port';
@@ -42,6 +44,7 @@ export class ConsulterTableauDeBordVagueUseCase {
     private readonly cotisations: CotisationTontineRepositoryPort,
     private readonly tours: TourTontineRepositoryPort,
     private readonly membres: MembreRepositoryPort,
+    private readonly mouvementsCaisse: MouvementCaisseTontineRepositoryPort,
   ) {}
 
   /** `responsableMembreId` renseigné : on vérifie que le demandeur est bien le responsable de la vague. */
@@ -59,6 +62,8 @@ export class ConsulterTableauDeBordVagueUseCase {
     const tours = await this.tours.listerParGroupe(groupe.id!);
     const maintenant = new Date();
 
+    // Rang = place dans l'ordre de passage (Score de Priorité DBC).
+    const places = placesDePassage(participations);
     const membres: LigneMembreVague[] = [];
     for (const participation of participations) {
       const siennes = cotisations.filter((c) => c.participationId === participation.id);
@@ -68,7 +73,7 @@ export class ConsulterTableauDeBordVagueUseCase {
       membres.push({
         membreId: participation.membreId,
         matricule: membre?.matricule ?? null,
-        rang: participation.rang,
+        rang: places.get(participation.id!) ?? participation.rang,
         rejointLe: participation.rejointLe,
         cotisationsPayees: payees,
         cotisationsAttendues: attendues,
@@ -81,7 +86,7 @@ export class ConsulterTableauDeBordVagueUseCase {
     const payees = cotisations.filter((c) => c.statut === 'payee');
     return {
       groupe,
-      caisse: calculerCaisse(cotisations, tours),
+      caisse: calculerCaisse(cotisations, tours, await this.mouvementsCaisse.listerParGroupe(groupe.id!)),
       totalVerseDbc: payees.filter((c) => c.destination === 'dbc').reduce((total, c) => total + c.montant, 0),
       totalFraisRetrait: payees.reduce((total, c) => total + c.fraisRetrait, 0),
       membres,
