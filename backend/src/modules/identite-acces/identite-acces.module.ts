@@ -29,6 +29,7 @@ import { EnvoyeurOtpWhatsAppSimule } from './infrastructure/envoyeur-otp-whatsap
 import { HacheurMotDePassePort } from './domaine/hacheur-mot-de-passe.port';
 import { HacheurBcrypt } from './infrastructure/hacheur-bcrypt';
 import { JwtStrategy } from './infrastructure/jwt.strategy';
+import { AdminInitialBootstrap } from './infrastructure/admin-initial.bootstrap';
 import { AdhesionModule } from '../adhesion/adhesion.module';
 import { ReseauMlmModule } from '../reseau-mlm/reseau-mlm.module';
 import { GouvernanceModule } from '../gouvernance/gouvernance.module';
@@ -65,6 +66,7 @@ import { GouvernanceModule } from '../gouvernance/gouvernance.module';
     ValiderDemandeInscriptionUseCase,
     ListerMembresAdminUseCase,
     JwtStrategy,
+    AdminInitialBootstrap,
     // Le domaine/application dépend des PORTS (abstraits), jamais des implémentations.
     // Remplacer ces lignes suffira à changer de base de données / d'algo de hachage / de
     // canal OTP plus tard.

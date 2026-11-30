@@ -15,6 +15,8 @@ function versReponseUtilisateur(utilisateur: Utilisateur) {
     telephone: utilisateur.telephone,
     email: utilisateur.email,
     statut: utilisateur.statut,
+    // 'membre' | 'admin' : permet au frontend de donner accès aux pages admin.
+    role: utilisateur.role,
   };
 }
 

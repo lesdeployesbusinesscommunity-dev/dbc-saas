@@ -17,6 +17,9 @@ export default () => ({
   admin: {
     // Temporaire (voir AdminSecretGuard) en attendant de vrais rôles.
     secret: process.env.ADMIN_SECRET ?? 'change-moi-en-production',
+    // Premier compte admin, créé au démarrage s'il n'existe encore aucun admin (voir AdminInitialBootstrap).
+    telephoneInitial: process.env.ADMIN_PHONE,
+    motDePasseInitial: process.env.ADMIN_PASSWORD,
   },
   app: {
     // Sert à construire l'URL publique de vérification encodée dans le QR code des certificats.

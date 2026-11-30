@@ -19,8 +19,13 @@ export class UtilisateurPostgresRepository implements UtilisateurRepositoryPort 
       email: utilisateur.email ?? null,
       motDePasseHache: utilisateur.motDePasseHache,
       statut: utilisateur.statut,
+      role: utilisateur.role,
     });
     return this.versDomaine(ligne);
+  }
+
+  async existeAdmin(): Promise<boolean> {
+    return (await this.repository.count({ where: { role: 'admin' } })) > 0;
   }
 
   async trouverParTelephone(telephone: string): Promise<Utilisateur | null> {
@@ -40,6 +45,7 @@ export class UtilisateurPostgresRepository implements UtilisateurRepositoryPort 
       email: ligne.email ?? undefined,
       motDePasseHache: ligne.motDePasseHache,
       statut: ligne.statut,
+      role: ligne.role,
     });
   }
 }

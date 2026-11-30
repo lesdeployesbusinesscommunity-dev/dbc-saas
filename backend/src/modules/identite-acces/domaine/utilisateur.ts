@@ -8,6 +8,14 @@ import { ResultatOperation } from '../../../commun/domaine/resultat-operation';
 export const STATUTS_UTILISATEUR = ['en_attente', 'actif', 'suspendu'] as const;
 export type StatutUtilisateur = (typeof STATUTS_UTILISATEUR)[number];
 
+/**
+ * Rôle du compte (cahier de conception, module 1, cas 1.5 « Gérer les rôles »).
+ * Tout compte né d'une demande d'adhésion est « membre » ; « admin » donne
+ * accès aux endpoints d'administration (voir AdminSecretGuard).
+ */
+export const ROLES_UTILISATEUR = ['membre', 'admin'] as const;
+export type RoleUtilisateur = (typeof ROLES_UTILISATEUR)[number];
+
 export class Utilisateur {
   private constructor(
     public readonly id: string | undefined,
@@ -15,7 +23,34 @@ export class Utilisateur {
     public readonly telephone: string,
     public motDePasseHache: string,
     public statut: StatutUtilisateur,
+    public role: RoleUtilisateur = 'membre',
   ) {}
+
+  /**
+   * Fabrique du compte administrateur initial (voir AdminInitialBootstrap) :
+   * créé par la plateforme elle-même, donc actif d'emblée.
+   */
+  static creerAdmin(params: {
+    telephone: string;
+    email?: string;
+    motDePasseHache: string;
+  }): ResultatOperation<Utilisateur> {
+    if (!/^\+?[0-9]{8,15}$/.test(params.telephone)) {
+      return ResultatOperation.echec('Numéro de téléphone invalide');
+    }
+    return ResultatOperation.ok(
+      new Utilisateur(undefined, params.email, params.telephone, params.motDePasseHache, 'actif', 'admin'),
+    );
+  }
+
+  estAdmin(): boolean {
+    return this.role === 'admin';
+  }
+
+  /** Donne les droits d'administration à un compte existant (ex. un membre déjà inscrit). */
+  promouvoirAdmin(): void {
+    this.role = 'admin';
+  }
 
   /** Fabrique — un utilisateur naît toujours "en_attente", jamais "actif" directement. */
   static creer(params: {
@@ -56,6 +91,7 @@ export class Utilisateur {
     telephone: string;
     motDePasseHache: string;
     statut: StatutUtilisateur;
+    role?: RoleUtilisateur;
   }): Utilisateur {
     return new Utilisateur(
       donnees.id,
@@ -63,6 +99,7 @@ export class Utilisateur {
       donnees.telephone,
       donnees.motDePasseHache,
       donnees.statut,
+      donnees.role ?? 'membre',
     );
   }
 
