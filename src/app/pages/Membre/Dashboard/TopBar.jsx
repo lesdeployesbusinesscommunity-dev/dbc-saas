@@ -35,7 +35,8 @@ import { NotificationsBell } from "../components/NotificationsBell";
 //
 // À droite de la recherche : la langue, la cloche des notifications et le
 // MENU DU PROFIL (photo + nom du membre, voir Auth/ProfileMenu.jsx) — on y
-// trouve les Paramètres, "Passer en mode admin" pour un administrateur (un
+// trouve les Paramètres, l'entrée dans le mode DBC Marketplace (voir
+// Marketplace/MarketplaceLayout.jsx), "Passer en mode admin" pour un administrateur (un
 // admin est d'abord un membre) et "Se déconnecter" (avec confirmation).
 // Au-dessus du titre, la ligne dorée "Espace membre" reprend le motif de
 // l'en-tête admin (voir Admin/components/AdminTopBar.jsx).
@@ -89,6 +90,7 @@ export function TopBar({
           detail={currentMember.matricule}
           photo={currentMember.photo}
           settingsTo="/membre/parametres"
+          marketplaceTo="/membre/marketplace"
           switchTo={session?.canSwitchRole ? { role: "admin", to: "/admin/dashboard" } : null}
         />
       </div>

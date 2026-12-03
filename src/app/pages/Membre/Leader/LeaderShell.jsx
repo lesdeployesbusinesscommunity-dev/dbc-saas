@@ -63,7 +63,8 @@ function Tab({ to, end, Icon, label, count, alert }) {
 // Cadre commun des pages de l'Espace leader (/membre/leader/...) : le titre,
 // la branche dirigée, puis les onglets — les entretiens à mener, les membres de
 // l'antenne, les tontines de l'antenne, les annonces à ses membres, le guide de l'entretien et le rôle du
-// leader. Réservé
+// leader. Ordre : d'abord le rôle et le guide (on comprend sa mission), puis le travail du
+// quotidien. Réservé
 // aux leaders : un simple membre qui ouvre l'adresse est renvoyé au dashboard.
 export function LeaderShell({ children, searchValue, onSearchChange, searchPlaceholder }) {
   const { t } = useTranslation();
@@ -104,13 +105,13 @@ export function LeaderShell({ children, searchValue, onSearchChange, searchPlace
         </p>
 
         <nav aria-label={t("membre.nav.leader")} className="mt-5 flex gap-2 overflow-x-auto pb-1">
+          <Tab to="/membre/leader/role" Icon={ShieldCheckIcon} label={t("membre.leader.tabs.role")} />
+          <Tab to="/membre/leader/guide" Icon={BookOpenIcon} label={t("membre.leader.tabs.guide")} />
           <Tab to="/membre/leader" end Icon={ClipboardDocumentCheckIcon} label={t("membre.leader.tabs.interviews")} count={open} />
           <Tab to="/membre/leader/antenne" Icon={UsersIcon} label={t("membre.leader.tabs.antenne")} count={late} alert />
           <Tab to="/membre/leader/relances" Icon={BellAlertIcon} label={t("membre.leader.tabs.relances")} count={openFollowUps} alert />
           <Tab to="/membre/leader/tontine" Icon={RectangleGroupIcon} label={t("membre.leader.tabs.tontine")} />
           <Tab to="/membre/leader/annonces" Icon={MegaphoneIcon} label={t("membre.leader.tabs.annonces")} />
-          <Tab to="/membre/leader/guide" Icon={BookOpenIcon} label={t("membre.leader.tabs.guide")} />
-          <Tab to="/membre/leader/role" Icon={ShieldCheckIcon} label={t("membre.leader.tabs.role")} />
         </nav>
 
         <div className="mt-6">{children}</div>

@@ -1,12 +1,20 @@
 // Import Dependencies
 import clsx from "clsx";
 import { useTranslation } from "react-i18next";
-import { ArrowUpRightIcon } from "@heroicons/react/24/solid";
+import {
+  ArrowUpRightIcon,
+  EyeIcon,
+  UserIcon,
+  HandRaisedIcon,
+  GlobeAltIcon,
+  Cog6ToothIcon,
+} from "@heroicons/react/24/solid";
 
 // Local Imports
 import { useInView, useStaggerDelay } from "hooks";
 import { Reveal } from "components/shared/Reveal";
 import { JoinDbcButton } from "components/shared/JoinDbcButton";
+import { FadeCard } from "./FadeCard";
 
 // ----------------------------------------------------------------------
 
@@ -16,6 +24,16 @@ const profiles = [
   { key: "starter" },
   { key: "established" },
   { key: "diaspora" },
+];
+
+// Les rôles dans la communauté (clé = visiteur.profiles.roles.<key>) :
+// qui fait quoi, en une phrase. Le détail reste réservé aux membres.
+const roles = [
+  { key: "visitor", Icon: EyeIcon, text: "text-gray-500" },
+  { key: "member", Icon: UserIcon, text: "text-[#52A2DF]" },
+  { key: "mentor", Icon: HandRaisedIcon, text: "text-[#16A34A]" },
+  { key: "leader", Icon: GlobeAltIcon, text: "text-[#EE7115]" },
+  { key: "admin", Icon: Cog6ToothIcon, text: "text-[#7C3AED]" },
 ];
 
 // Une carte "profil" : apparition en fondu + glissement en cascade, et au
@@ -74,6 +92,32 @@ export function Profiles() {
               isInView={isInView}
               delay={400 + i * 180}
             />
+          ))}
+        </div>
+
+        {/* Rôles dans la communauté */}
+        <Reveal as="h3" show={isInView} delay={950} className="mt-8 text-base font-bold text-gray-900">
+          {t("visiteur.profiles.rolesTitle")}
+        </Reveal>
+        <Reveal as="p" show={isInView} delay={1050} className="text-sm text-gray-500">
+          {t("visiteur.profiles.rolesSubtitle")}
+        </Reveal>
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {roles.map((role, i) => (
+            <FadeCard
+              key={role.key}
+              isInView={isInView}
+              delay={1150 + i * 120}
+              className="p-4"
+            >
+              <role.Icon className={clsx("size-6", role.text)} />
+              <h4 className="mt-2 text-sm font-bold text-gray-900">
+                {t(`visiteur.profiles.roles.${role.key}.title`)}
+              </h4>
+              <p className="mt-1 text-xs text-gray-600">
+                {t(`visiteur.profiles.roles.${role.key}.description`)}
+              </p>
+            </FadeCard>
           ))}
         </div>
 

@@ -17,6 +17,7 @@ import { useNetworkData } from "../context/NetworkDataContext";
 import { listLeaders } from "../Inscriptions/registrationUtils";
 import { listMembers, useMembersStore } from "../Membres/membersStore";
 import { assignFollowUp } from "./escalationEngine";
+import { RelanceJourney } from "./RelanceJourney";
 import { followUpStage } from "./followUpModel";
 import { useTontineFormat } from "./format";
 import { completeTask, updateEntry, useEscalationLog } from "./escalationStore";
@@ -24,7 +25,6 @@ import {
   PENALTY_BANDS,
   REPEAT_FROM,
   REPEAT_RATE,
-  STAGES,
   isStillTimely,
   penaltyOf,
   stageOf,
@@ -99,7 +99,6 @@ export function EscalationPanel({ lateEntries }) {
     })
     .sort((a, b) => b.member.daysLate - a.member.daysLate || a.member.name.localeCompare(b.member.name));
 
-  const countAt = (level) => rows.filter((row) => row.stage === level).length;
   const todo = entries.filter((entry) => entry.status === "todo");
   const dateTime = (iso) =>
     new Date(iso).toLocaleString(i18n.language?.startsWith("fr") ? "fr-FR" : "en-US", {
@@ -109,34 +108,164 @@ export function EscalationPanel({ lateEntries }) {
       minute: "2-digit",
     });
 
+  const renderCase = ({ group, member, penalty, stage, occurrences }) => {
+    const cycleKey = `${group.id}|${member.id}`;
+    const mine = entries.filter((entry) => entry.groupId === group.id && entry.memberId === member.id);
+    const reached = stepsFor(member.daysLate, occurrences).map((step) => step.id);
+    return (
+      <li key={cycleKey} className="py-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Avatar name={member.name} size="size-10" />
+          <div className="min-w-0 flex-1 basis-48">
+            <p className="truncate text-sm font-bold text-gray-900">{member.name}</p>
+            <p className="truncate text-xs text-gray-500">
+              {t(`simulateur.levels.${group.levelKey}.name`)} · {t("admin.tontine.group", { letter: group.letter })}
+            </p>
+          </div>
+          <span className="text-xs font-semibold text-red-600">
+            {t("admin.tontine.late.days", { count: member.daysLate })}
+          </span>
+          <span
+            className={clsx(
+              "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset",
+              LEVEL_STYLES[stage].chip,
+            )}
+          >
+            {t("admin.tontine.reminders.level", { level: stage })}
+          </span>
+          <div className="text-right text-xs">
+            <p className="text-sm font-bold text-gray-900">
+              {money(Math.round(group.cotisation * penalty.rate))}
+            </p>
+            <p className="text-gray-400">
+              {t("admin.tontine.reminders.penaltyOf", { rate: Math.round(penalty.rate * 100), amount: money(group.cotisation) })}
+            </p>
+          </div>
+        </div>
+
+        {(penalty.suspension || penalty.exclusion || penalty.governance) && (
+          <p className="mt-2 flex flex-wrap items-center gap-1.5 pl-14 text-xs font-semibold text-red-600">
+            <ExclamationTriangleIcon aria-hidden="true" className="size-4" />
+            {[
+              penalty.suspension && t("admin.tontine.reminders.flags.suspension"),
+              penalty.exclusion && t("admin.tontine.reminders.flags.exclusion"),
+              penalty.governance && t("admin.tontine.reminders.flags.governance"),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        )}
+
+        <p className="mt-3 pl-14 text-[11px] font-bold uppercase tracking-wide text-gray-400">
+          {t("admin.tontine.reminders.journey.actions")}
+        </p>
+        <ul className="mt-1.5 flex flex-wrap gap-2 pl-14">
+          {STEP_ORDER.filter(
+            (id) =>
+              reached.includes(id) &&
+              (mine.some((item) => item.step === id) || isStillTimely(id, member.daysLate)),
+          ).map((id) => {
+            const entry = mine.find((item) => item.step === id);
+            const done = entry?.status === "done";
+            const open = entry?.status === "todo";
+            const isCm = id === "cm";
+            return (
+              <li
+                key={id}
+                className={clsx(
+                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                  entry
+                    ? open
+                      ? "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20"
+                      : "bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/20"
+                    : "bg-gray-50 text-gray-400 ring-1 ring-inset ring-gray-200",
+                )}
+              >
+                {entry && !open ? (
+                  <CheckCircleIcon aria-hidden="true" className="size-3.5" />
+                ) : (
+                  <ClockIcon aria-hidden="true" className="size-3.5" />
+                )}
+                {t(`admin.tontine.reminders.steps.${id}`)}
+                {done && ` · ${t("admin.tontine.reminders.done")}`}
+                {open && !isCm && (
+                  <button
+                    type="button"
+                    onClick={() => completeTask(entry.id)}
+                    className="ml-1 rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white hover:opacity-90"
+                  >
+                    {t("admin.tontine.reminders.markDone")}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+
+        {(() => {
+          const cm = mine.find((item) => item.step === "cm");
+          if (!cm) return null;
+          const cmStage = followUpStage(cm);
+          return (
+            <div className="mt-3 pl-14">
+              {cmStage === "unassigned" ? (
+                <label className="flex flex-wrap items-center gap-2 text-xs font-semibold text-amber-700">
+                  {t("admin.tontine.reminders.cm.noLeader")}
+                  <select
+                    defaultValue=""
+                    onChange={(event) => assignManually(cm, event.target.value)}
+                    className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-700 outline-none focus:border-[#52A2DF]"
+                  >
+                    <option value="" disabled>
+                      {t("admin.tontine.reminders.cm.pick")}
+                    </option>
+                    {leaders.map((leader) => (
+                      <option key={`${leader.country}:${leader.nodeId}`} value={`${leader.country}:${leader.nodeId}`}>
+                        {leader.leaderName} · {leader.branchName || leader.location} ({leader.country})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2 text-xs text-gray-600">
+                  <span>
+                    {t("admin.tontine.reminders.cm.assigned", {
+                      name: cm.assignment.leaderName,
+                      branch: cm.assignment.branchName || cm.assignment.location,
+                    })}
+                  </span>
+                  <FollowUpStageBadge stage={cmStage} />
+                  {cm.report && (
+                    <button
+                      type="button"
+                      onClick={() => setOpenReport(openReport === cm.id ? null : cm.id)}
+                      className="font-semibold text-[#52A2DF] hover:underline"
+                    >
+                      {openReport === cm.id
+                        ? t("admin.tontine.reminders.cm.hideReport")
+                        : t("admin.tontine.reminders.cm.showReport")}
+                    </button>
+                  )}
+                </div>
+              )}
+              {openReport === cm.id && cm.report && (
+                <div className="mt-3 max-w-xl rounded-2xl bg-gray-50 p-4">
+                  <FollowUpSummary report={cm.report} />
+                </div>
+              )}
+            </div>
+          );
+        })()}
+      </li>
+    );
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-start gap-3 rounded-2xl bg-[#52A2DF]/[0.08] p-4 text-sm text-gray-700">
         <BellAlertIcon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-[#52A2DF]" />
         <p>{t("admin.tontine.reminders.intro")}</p>
       </div>
-
-      {/* Les 5 niveaux. */}
-      <Section title={t("admin.tontine.reminders.ladderTitle")} hint={t("admin.tontine.reminders.ladderHint")}>
-        <ol className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
-          {STAGES.map(({ level, from, to }) => (
-            <li key={level} className="rounded-xl border border-gray-100 p-4">
-              <div>
-                <span className="flex items-center gap-2 whitespace-nowrap text-xs font-bold text-gray-500">
-                  <span className={clsx("size-2.5 rounded-full", LEVEL_STYLES[level].dot)} />
-                  {t("admin.tontine.reminders.level", { level })}
-                </span>
-                <span className="mt-0.5 block pl-4 text-xs font-semibold text-gray-400">{range(from, to, t)}</span>
-              </div>
-              <p className="mt-2 text-sm font-bold text-gray-900">{t(`admin.tontine.reminders.stages.${level}.title`)}</p>
-              <p className="mt-1 text-xs text-gray-500">{t(`admin.tontine.reminders.stages.${level}.body`)}</p>
-              <p className="mt-3 text-xs font-semibold text-gray-700">
-                {t("admin.tontine.reminders.membersAtLevel", { count: countAt(level) })}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </Section>
 
       {/* La grille de pénalités. */}
       <Section title={t("admin.tontine.reminders.penaltiesTitle")} hint={t("admin.tontine.reminders.penaltiesHint")}>
@@ -168,168 +297,8 @@ export function EscalationPanel({ lateEntries }) {
         </div>
       </Section>
 
-      {/* Les membres en retard. */}
-      <Section
-        title={t("admin.tontine.reminders.lateTitle", { count: rows.length })}
-        hint={t("admin.tontine.reminders.lateHint")}
-      >
-        {rows.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-6 text-center">
-            <CheckCircleIcon aria-hidden="true" className="size-8 text-green-600" />
-            <p className="text-sm text-gray-500">{t("admin.tontine.late.empty")}</p>
-          </div>
-        ) : (
-          <ul className="divide-y divide-gray-100">
-            {rows.map(({ group, member, penalty, stage, occurrences }) => {
-              const cycleKey = `${group.id}|${member.id}`;
-              const mine = entries.filter((entry) => entry.groupId === group.id && entry.memberId === member.id);
-              const reached = stepsFor(member.daysLate, occurrences).map((step) => step.id);
-              return (
-                <li key={cycleKey} className="py-4">
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <Avatar name={member.name} size="size-10" />
-                    <div className="min-w-0 flex-1 basis-48">
-                      <p className="truncate text-sm font-bold text-gray-900">{member.name}</p>
-                      <p className="truncate text-xs text-gray-500">
-                        {t(`simulateur.levels.${group.levelKey}.name`)} · {t("admin.tontine.group", { letter: group.letter })}
-                      </p>
-                    </div>
-                    <span className="text-xs font-semibold text-red-600">
-                      {t("admin.tontine.late.days", { count: member.daysLate })}
-                    </span>
-                    <span
-                      className={clsx(
-                        "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset",
-                        LEVEL_STYLES[stage].chip,
-                      )}
-                    >
-                      {t("admin.tontine.reminders.level", { level: stage })}
-                    </span>
-                    <div className="text-right text-xs">
-                      <p className="text-sm font-bold text-gray-900">
-                        {money(Math.round(group.cotisation * penalty.rate))}
-                      </p>
-                      <p className="text-gray-400">
-                        {t("admin.tontine.reminders.penaltyOf", { rate: Math.round(penalty.rate * 100), amount: money(group.cotisation) })}
-                      </p>
-                    </div>
-                  </div>
-
-                  {(penalty.suspension || penalty.exclusion || penalty.governance) && (
-                    <p className="mt-2 flex flex-wrap items-center gap-1.5 pl-14 text-xs font-semibold text-red-600">
-                      <ExclamationTriangleIcon aria-hidden="true" className="size-4" />
-                      {[
-                        penalty.suspension && t("admin.tontine.reminders.flags.suspension"),
-                        penalty.exclusion && t("admin.tontine.reminders.flags.exclusion"),
-                        penalty.governance && t("admin.tontine.reminders.flags.governance"),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                  )}
-
-                  <ul className="mt-3 flex flex-wrap gap-2 pl-14">
-                    {STEP_ORDER.filter(
-                      (id) =>
-                        reached.includes(id) &&
-                        (mine.some((item) => item.step === id) || isStillTimely(id, member.daysLate)),
-                    ).map((id) => {
-                      const entry = mine.find((item) => item.step === id);
-                      const done = entry?.status === "done";
-                      const open = entry?.status === "todo";
-                      const isCm = id === "cm";
-                      return (
-                        <li
-                          key={id}
-                          className={clsx(
-                            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold",
-                            entry
-                              ? open
-                                ? "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20"
-                                : "bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/20"
-                              : "bg-gray-50 text-gray-400 ring-1 ring-inset ring-gray-200",
-                          )}
-                        >
-                          {entry && !open ? (
-                            <CheckCircleIcon aria-hidden="true" className="size-3.5" />
-                          ) : (
-                            <ClockIcon aria-hidden="true" className="size-3.5" />
-                          )}
-                          {t(`admin.tontine.reminders.steps.${id}`)}
-                          {done && ` · ${t("admin.tontine.reminders.done")}`}
-                          {open && !isCm && (
-                            <button
-                              type="button"
-                              onClick={() => completeTask(entry.id)}
-                              className="ml-1 rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white hover:opacity-90"
-                            >
-                              {t("admin.tontine.reminders.markDone")}
-                            </button>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-
-                  {(() => {
-                    const cm = mine.find((item) => item.step === "cm");
-                    if (!cm) return null;
-                    const cmStage = followUpStage(cm);
-                    return (
-                      <div className="mt-3 pl-14">
-                        {cmStage === "unassigned" ? (
-                          <label className="flex flex-wrap items-center gap-2 text-xs font-semibold text-amber-700">
-                            {t("admin.tontine.reminders.cm.noLeader")}
-                            <select
-                              defaultValue=""
-                              onChange={(event) => assignManually(cm, event.target.value)}
-                              className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-gray-700 outline-none focus:border-[#52A2DF]"
-                            >
-                              <option value="" disabled>
-                                {t("admin.tontine.reminders.cm.pick")}
-                              </option>
-                              {leaders.map((leader) => (
-                                <option key={`${leader.country}:${leader.nodeId}`} value={`${leader.country}:${leader.nodeId}`}>
-                                  {leader.leaderName} · {leader.branchName || leader.location} ({leader.country})
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                        ) : (
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-gray-600">
-                            <span>
-                              {t("admin.tontine.reminders.cm.assigned", {
-                                name: cm.assignment.leaderName,
-                                branch: cm.assignment.branchName || cm.assignment.location,
-                              })}
-                            </span>
-                            <FollowUpStageBadge stage={cmStage} />
-                            {cm.report && (
-                              <button
-                                type="button"
-                                onClick={() => setOpenReport(openReport === cm.id ? null : cm.id)}
-                                className="font-semibold text-[#52A2DF] hover:underline"
-                              >
-                                {openReport === cm.id
-                                  ? t("admin.tontine.reminders.cm.hideReport")
-                                  : t("admin.tontine.reminders.cm.showReport")}
-                              </button>
-                            )}
-                          </div>
-                        )}
-                        {openReport === cm.id && cm.report && (
-                          <div className="mt-3 max-w-xl rounded-2xl bg-gray-50 p-4">
-                            <FollowUpSummary report={cm.report} />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()}
-                </li>
-              );
-            })}
-          </ul>
-        )}
+      <Section title={t("admin.tontine.reminders.journey.title", { count: rows.length })} hint={t("admin.tontine.reminders.journey.hint")}>
+        <RelanceJourney rows={rows} renderCase={renderCase} />
       </Section>
 
       {/* Le journal : tout ce que la relance a déclenché. */}

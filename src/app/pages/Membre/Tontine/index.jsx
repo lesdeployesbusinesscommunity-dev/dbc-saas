@@ -13,6 +13,7 @@ import { CagnotteHero } from "./CagnotteHero";
 import { MyTontineStatus } from "./MyTontineStatus";
 import { PrioritySection } from "./PrioritySection";
 import { StatusLegend } from "./StatusLegend";
+import { RelanceRules } from "./RelanceRules";
 import { TontineFaq } from "./TontineFaq";
 import { TontineCycle } from "./TontineCycle";
 import { CotisationTracking } from "./CotisationTracking";
@@ -73,6 +74,7 @@ export default function MembreTontine() {
         <MyTontineStatus />
         <PrioritySection />
         <StatusLegend />
+        <RelanceRules />
         <TontineFaq />
         <TontineCycle query={query} onMatches={report} />
         <CotisationTracking query={query} onMatches={report} />

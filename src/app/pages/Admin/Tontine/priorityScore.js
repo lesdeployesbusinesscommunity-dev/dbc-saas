@@ -280,7 +280,7 @@ export function buildCandidates({ group, people, lookup, today = dayjs() }) {
 //   - les échanges de rang validés sont appliqués en dernier.
 // "options" : { perTour, startMonth (dayjs, mois du tour 1), mentorId, cmId,
 // draw: [ids dans l'ordre du tirage], swaps: [{ a, b }] }.
-export function rankGroup(candidates, { perTour, startMonth, mentorId = null, cmId = null, draw = [], swaps = [] }) {
+export function rankGroup(candidates, { perTour, startMonth, mentorId = null, cmId = null, draw = [], swaps = [], moves = [] }) {
   const total = candidates.length;
   const mentor = candidates.find((c) => c.id === mentorId) ?? null;
   const cm = candidates.find((c) => c.id === cmId && c.id !== mentorId) ?? null;
@@ -326,6 +326,18 @@ export function rankGroup(candidates, { perTour, startMonth, mentorId = null, cm
     const keep = entries[i];
     entries[i] = { ...entries[j], swapped: true };
     entries[j] = { ...keep, swapped: true };
+  });
+
+  // Déplacements décidés par l'administration : le membre prend la position
+  // demandée, les autres se décalent. Le mentor-parrain et le Community Manager
+  // Local gardent leurs places (avant-dernier et dernier).
+  const slotCount = entries.filter((entry) => !entry.role).length;
+  moves.forEach((move) => {
+    const from = entries.findIndex((entry) => entry.candidate.id === move.id);
+    if (from === -1 || entries[from].role) return;
+    const to = Math.min(Math.max(move.to, 1), slotCount) - 1;
+    const [picked] = entries.splice(from, 1);
+    entries.splice(to, 0, { ...picked, moved: true, movedFrom: move.from });
   });
 
   return entries.map((entry, i) => {
@@ -392,6 +404,7 @@ export function computeRanking({ group, people, priority, lookup, leaderIds = ne
     cmId: roles.cmId ?? cmAutoId,
     draw: priority.draws[group.id]?.order ?? [],
     swaps: priority.swaps[group.id] ?? [],
+    moves: priority.moves?.[group.id] ?? [],
   });
   return { candidates, ranking, mentorAutoId, cmAutoId };
 }

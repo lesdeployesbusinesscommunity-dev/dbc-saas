@@ -1,0 +1,42 @@
+DBC MARKETPLACE - DOSSIER DES PHOTOS
+====================================
+
+Ce dossier contient les photos affichees dans la Marketplace (articles,
+categories, boutiques). Tant qu'une photo manque, la Marketplace affiche un
+visuel de couleur avec une icone : rien ne casse. Ajoutez les photos au fur
+et a mesure, elles apparaissent toutes seules (actualisez la page).
+
+ORGANISATION
+  produits/     une photo par article           ex. baskets-running.jpg
+  categories/   une photo par categorie         ex. chaussures.jpg
+  boutiques/    couverture et logo de boutique  ex. pieds-chics.jpg
+                                                    pieds-chics-logo.jpg
+
+ORDRE D'AFFICHAGE
+  Article    : sa photo (produits/)  ->  la photo de sa categorie  ->  l'icone
+  Boutique   : sa couverture         ->  la photo de sa categorie  ->  l'icone
+  Logo       : son logo              ->  les initiales du nom
+
+PAR OU COMMENCER
+  1. categories/ (16 photos) : suffisent a rendre toute la Marketplace vivante.
+  2. produits/ (42 photos)   : une par article, au fur et a mesure.
+  3. boutiques/              : couvertures et logos, en dernier.
+
+LA LISTE COMPLETE des noms de fichier et des liens de recherche se trouve dans
+le classeur "DBC_Marketplace_Photos.xlsx".
+
+REGLES POUR LES FICHIERS
+  - Format .jpg uniquement, nom exactement comme dans la liste (minuscules,
+    sans accent, tirets).
+  - Environ 1200 pixels de large, moins de 300 Ko chacun (compresser avec
+    tinypng.com ou squoosh.app avant de deposer).
+  - Photos horizontales ou carrees : elles sont recadrees automatiquement.
+
+DROITS D'AUTEUR
+  Utilisez uniquement des photos libres de droits pour un usage commercial
+  (Unsplash, Pexels, Pixabay). Verifiez la licence sur la page de chaque
+  photo au moment du telechargement. N'utilisez pas d'images trouvees au
+  hasard sur Google, Facebook ou Shein : elles appartiennent a leurs auteurs.
+
+Ces photos sont celles de la demonstration. Plus tard, chaque vendeur
+televersera les photos de sa propre boutique.

@@ -25,6 +25,9 @@ import { RATING_HOURS, averageOf } from "./priorityScore";
 //                 Community Manager Local du groupe ;
 //   swaps         { [groupe]: [{ a, b, aName, bName, at, by }] } — les échanges
 //                 de rang (co-signés, validés, définitifs) ;
+//   moves         { [groupe]: [{ id, name, from, to, reason, at, by }] } — les
+//                 membres que l'administration a placés elle-même à une autre
+//                 position (le motif est conservé) ;
 //   draws         { [groupe]: { order: [ids], at, by } } — le tirage au sort
 //                 qui départage des scores égaux ;
 //   published     { [groupe]: { at, by, ranks: { [id]: rang } } } — le classement
@@ -32,7 +35,7 @@ import { RATING_HOURS, averageOf } from "./priorityScore";
 // "personne" : le matricule du membre, ou "name:<nom>" s'il n'en a pas.
 const STORAGE_KEY = "dbc-tontine-priority-v1";
 
-const EMPTY = { declarations: {}, ratings: {}, vetoes: {}, roles: {}, swaps: {}, draws: {}, published: {} };
+const EMPTY = { declarations: {}, ratings: {}, vetoes: {}, roles: {}, swaps: {}, moves: {}, draws: {}, published: {} };
 
 function load() {
   try {
@@ -226,6 +229,17 @@ export function setRoles(groupId, roles) {
 export function addSwap(groupId, swap, by) {
   const list = state.swaps[groupId] ?? [];
   commit({ swaps: { ...state.swaps, [groupId]: [...list, { ...swap, at: nowIso(), by }] } });
+}
+
+// L'administration place un membre à une autre position (un seul déplacement par membre).
+export function setMove(groupId, move, by) {
+  const list = (state.moves[groupId] ?? []).filter((item) => item.id !== move.id);
+  commit({ moves: { ...state.moves, [groupId]: [...list, { ...move, at: nowIso(), by }] } });
+}
+
+export function clearMove(groupId, memberId) {
+  const list = (state.moves[groupId] ?? []).filter((item) => item.id !== memberId);
+  commit({ moves: { ...state.moves, [groupId]: list } });
 }
 
 export function setDraw(groupId, order, by) {
