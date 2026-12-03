@@ -9,3 +9,6 @@
 @import "tailwindcss/utilities"; /* TailwindCSS utilities Layer (@tailwind utilities)*/
 
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+/* Écriture manuscrite du mot « Marketplace » (voir pages/Marketplace/MarketplaceWordmark.jsx) */
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap");

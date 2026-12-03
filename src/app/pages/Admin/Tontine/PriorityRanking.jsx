@@ -1,9 +1,11 @@
 // Import Dependencies
 import { useMemo, useState } from "react";
+import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import { useTranslation } from "react-i18next";
 import clsx from "clsx";
 import {
   ArrowsRightLeftIcon,
+  ArrowsUpDownIcon,
   CheckBadgeIcon,
   ChevronDownIcon,
   ChevronUpIcon,
@@ -11,6 +13,7 @@ import {
   MegaphoneIcon,
   PencilSquareIcon,
   SparklesIcon,
+  XMarkIcon,
 } from "@heroicons/react/24/solid";
 
 // Local Imports
@@ -25,7 +28,7 @@ import { CRITERIA, antenneLeaderIds, computeRanking, cycleStartOf, isLeaderCandi
 import { logMemberEvent } from "../Membres/membersStore";
 import { CRITERION_STYLES } from "./priorityStyles";
 import { PriorityVoteModal } from "./PriorityVoteModal";
-import { addSwap, lookupFor, publishRanking, setDraw, setRoles, usePriorityStore } from "./priorityStore";
+import { addSwap, clearMove, lookupFor, publishRanking, setDraw, setMove, setRoles, usePriorityStore } from "./priorityStore";
 import { UrgencyRequests } from "./UrgencyRequests";
 
 // ----------------------------------------------------------------------
@@ -50,12 +53,14 @@ export function PriorityRanking({ groups }) {
   const membersSnapshot = useMembersStore();
   const [groupId, setGroupId] = useState(() => (groups.find((g) => g.members.length > 0) ?? groups[0])?.id ?? "");
   const [voteFor, setVoteFor] = useState(null);
+  const [moveFor, setMoveFor] = useState(null);
   const [allOpen, setAllOpen] = useState(false);
   const [openRows, setOpenRows] = useState([]);
 
   const group = groups.find((g) => g.id === groupId) ?? groups[0] ?? null;
   const roles = (group && priority.roles[group.id]) || {};
   const swaps = (group && priority.swaps[group.id]) || [];
+  const moves = (group && priority.moves?.[group.id]) || [];
   const draw = group ? priority.draws[group.id] : null;
   const published = group ? priority.published[group.id] : null;
 
@@ -257,6 +262,10 @@ export function PriorityRanking({ groups }) {
         {ties.length > 0 && <p className="mt-3 text-xs text-amber-800">{t("tontinePriority.ranking.drawHint")}</p>}
 
         <p className="mt-3 rounded-xl bg-sky-50 p-3 text-sm text-sky-900">{t("tontinePriority.ranking.howTo")}</p>
+        <p className="mt-2 flex items-start gap-2 rounded-xl bg-indigo-50 p-3 text-sm text-indigo-900">
+          <ArrowsUpDownIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          {t("tontinePriority.ranking.move.hint")}
+        </p>
 
         <div className="mt-3 flex justify-end">
           <button
@@ -327,6 +336,11 @@ export function PriorityRanking({ groups }) {
                             {entry.inTie && !entry.tie && !entry.role && (
                               <Badge className="bg-emerald-50 text-emerald-700">{t("tontinePriority.ranking.tiePlaced")}</Badge>
                             )}
+                            {entry.moved && (
+                              <Badge className="bg-indigo-50 text-indigo-700">
+                                {t("tontinePriority.ranking.move.badge", { from: entry.movedFrom, to: entry.rank })}
+                              </Badge>
+                            )}
                             {entry.swapped && <Badge className="bg-sky-50 text-sky-700">{t("tontinePriority.ranking.swapped")}</Badge>}
                             {entry.delayed && <Badge className="bg-gray-100 text-gray-600">{t("tontinePriority.ranking.delayed", { months: 6 })}</Badge>}
                             {c.declaration?.status === "pending" && (
@@ -357,7 +371,18 @@ export function PriorityRanking({ groups }) {
                           </div>
                         </div>
 
-                        <div className="flex w-[11rem] items-center justify-end gap-1">
+                        <div className="flex w-[17rem] flex-wrap items-center justify-end gap-1">
+                          {!entry.role && (
+                            <button
+                              type="button"
+                              onClick={() => setMoveFor(entry)}
+                              title={t("tontinePriority.ranking.move.title", { name: c.name })}
+                              className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50"
+                            >
+                              <ArrowsUpDownIcon aria-hidden="true" className="size-3.5" />
+                              {t("tontinePriority.ranking.move.button")}
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() =>
@@ -414,11 +439,132 @@ export function PriorityRanking({ groups }) {
         </div>
       </section>
 
+      {moves.length > 0 && (
+        <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-gray-900">
+            <ArrowsUpDownIcon aria-hidden="true" className="size-4 text-indigo-600" />
+            {t("tontinePriority.ranking.move.historyTitle")}
+          </h2>
+          <ul className="mt-3 divide-y divide-gray-100 text-sm">
+            {moves.map((move) => (
+              <li key={move.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span>
+                  <span className="font-semibold text-gray-900">{move.name}</span>
+                  <span className="text-gray-600"> · {t("tontinePriority.ranking.move.fromTo", { from: move.from, to: move.to })}</span>
+                  {move.reason && <span className="block text-xs text-gray-500">{move.reason}</span>}
+                </span>
+                <span className="flex items-center gap-3 text-xs text-gray-500">
+                  {new Date(move.at).toLocaleDateString()} · {move.by}
+                  <button
+                    type="button"
+                    onClick={() => clearMove(group.id, move.id)}
+                    className="rounded-lg px-2 py-1 font-semibold text-gray-700 ring-1 ring-gray-200 hover:bg-gray-50"
+                  >
+                    {t("tontinePriority.ranking.move.reset")}
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <SwapSection group={group} ranking={ranking} swaps={swaps} />
       <UrgencyRequests />
 
+      {moveFor && (
+        <MoveModal
+          key={moveFor.candidate.id}
+          entry={moveFor}
+          positions={ranking.filter((item) => !item.role)}
+          onClose={() => setMoveFor(null)}
+          onSave={(to, reason) => {
+            setMove(group.id, { id: moveFor.candidate.id, name: moveFor.candidate.name, from: moveFor.movedFrom ?? moveFor.rank, to, reason }, currentAdmin.name);
+            setMoveFor(null);
+          }}
+        />
+      )}
       {voteFor && <PriorityVoteModal key={voteFor.id} candidate={voteFor} onClose={() => setVoteFor(null)} />}
     </div>
+  );
+}
+
+// Changer la position d'un membre : l'administration choisit la nouvelle place
+// (avec son mois de réception) et note le motif ; les autres se décalent.
+function MoveModal({ entry, positions, onClose, onSave }) {
+  const { t } = useTranslation();
+  const { month } = useTontineFormat();
+  const [to, setTo] = useState(entry.rank);
+  const [reason, setReason] = useState("");
+  const changed = to !== entry.rank;
+  const ready = changed && reason.trim().length >= 3;
+
+  return (
+    <Dialog open onClose={onClose} className="relative z-50">
+      <div aria-hidden="true" className="fixed inset-0 bg-black/40" />
+      <div className="fixed inset-0 flex w-screen items-start justify-center overflow-y-auto p-3 sm:p-6">
+        <DialogPanel className="my-auto w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+          <div className="flex items-center justify-between gap-3">
+            <DialogTitle className="text-base font-bold text-gray-900">
+              {t("tontinePriority.ranking.move.title", { name: entry.candidate.name })}
+            </DialogTitle>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t("tontinePriority.ranking.move.close")}
+              className="flex size-8 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+            >
+              <XMarkIcon aria-hidden="true" className="size-5" />
+            </button>
+          </div>
+          <p className="mt-2 text-sm text-gray-600">
+            {t("tontinePriority.ranking.move.current", { rank: entry.rank, month: month(entry.month) })}
+          </p>
+
+          <label className="mt-4 block text-xs font-semibold text-gray-600">
+            {t("tontinePriority.ranking.move.newPosition")}
+            <select value={to} onChange={(event) => setTo(Number(event.target.value))} className={SELECT}>
+              {positions.map((item) => (
+                <option key={item.rank} value={item.rank}>
+                  {t("tontinePriority.ranking.move.option", { rank: item.rank, month: month(item.month) })}
+                  {item.rank === entry.rank ? ` (${t("tontinePriority.ranking.move.here")})` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="mt-3 block text-xs font-semibold text-gray-600">
+            {t("tontinePriority.ranking.move.reason")}
+            <textarea
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              rows={3}
+              placeholder={t("tontinePriority.ranking.move.reasonPlaceholder")}
+              className={SELECT}
+            />
+          </label>
+          <p className="mt-2 text-xs text-gray-500">{t("tontinePriority.ranking.move.note")}</p>
+
+          <div className="mt-5 flex flex-wrap justify-end gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg px-4 py-2 text-sm font-semibold text-gray-600 ring-1 ring-gray-200 hover:bg-gray-50"
+            >
+              {t("tontinePriority.ranking.move.cancel")}
+            </button>
+            <button
+              type="button"
+              disabled={!ready}
+              onClick={() => onSave(to, reason.trim())}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {t("tontinePriority.ranking.move.confirm")}
+            </button>
+          </div>
+        </DialogPanel>
+      </div>
+    </Dialog>
   );
 }
 

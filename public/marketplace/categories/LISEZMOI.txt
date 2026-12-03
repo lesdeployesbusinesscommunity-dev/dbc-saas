@@ -1,0 +1,3 @@
+Deposez ici une photo par categorie (ex. chaussures.jpg, auto.jpg).
+Elle s'affiche pour les articles qui n'ont pas encore leur propre photo.
+Les noms exacts sont dans DBC_Marketplace_Photos.xlsx, feuille 'Categories'.

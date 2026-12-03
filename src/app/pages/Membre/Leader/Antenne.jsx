@@ -6,6 +6,7 @@ import {
   BellAlertIcon,
   CheckCircleIcon,
   ExclamationTriangleIcon,
+  IdentificationIcon,
   MapPinIcon,
   PaperAirplaneIcon,
   PhoneIcon,
@@ -23,6 +24,8 @@ import { isDialable, mailtoLink, telLink, whatsappLink } from "./contactUtils";
 import { personKey } from "app/pages/Annonces/audience";
 import { publishAnnouncement } from "app/pages/Annonces/announcementsStore";
 import { LeaderShell } from "./LeaderShell";
+import { MemberCvDialog } from "./MemberCvDialog";
+import { useMemberCvLookup } from "./useMemberCvLookup";
 import { useAntenneMembers, useLeaderProfile } from "./leaderAccess";
 import { logReminder, useReminders } from "./remindersStore";
 
@@ -194,7 +197,7 @@ function ReminderDialog({ member, onClose }) {
   );
 }
 
-function MemberRow({ member, reminder, onRemind }) {
+function MemberRow({ member, reminder, onRemind, onOpenCv }) {
   const { t } = useTranslation();
   const { fullDate } = useMembersFormat();
   const late = member.contribution.state === "late";
@@ -229,7 +232,17 @@ function MemberRow({ member, reminder, onRemind }) {
         <ContributionChip contribution={member.contribution} />
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 sm:w-44 sm:justify-end">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+        {onOpenCv && (
+          <button
+            type="button"
+            onClick={() => onOpenCv(member)}
+            className="flex items-center gap-1.5 rounded-lg border border-[#52A2DF] px-3 py-2 text-xs font-bold text-[#52A2DF] transition-colors hover:bg-[#52A2DF]/[0.08]"
+          >
+            <IdentificationIcon aria-hidden="true" className="size-4" />
+            {t("membre.leader.antenne.cv.open")}
+          </button>
+        )}
         {late ? (
           <button
             type="button"
@@ -260,6 +273,7 @@ function MemberRow({ member, reminder, onRemind }) {
 // "Relancer" prépare un message de rappel (WhatsApp ou e-mail) que le leader
 // relit et envoie lui-même — le site n'envoie rien tout seul. Le journal des
 // relances (voir remindersStore.js) évite de relancer deux fois sans le voir.
+// "Voir le CV" ouvre le CV complet du membre (voir MemberCvDialog.jsx).
 export default function LeaderAntenne() {
   const { t } = useTranslation();
   const roster = useAntenneMembers();
@@ -267,6 +281,8 @@ export default function LeaderAntenne() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [target, setTarget] = useState(null);
+  const [cvTarget, setCvTarget] = useState(null);
+  const findCv = useMemberCvLookup();
 
   const lateCount = roster.filter((member) => member.contribution.state === "late").length;
 
@@ -327,12 +343,19 @@ export default function LeaderAntenne() {
       ) : (
         <ul className="mt-5 space-y-3">
           {visible.map((member) => (
-            <MemberRow key={member.key} member={member} reminder={reminders[member.key]} onRemind={setTarget} />
+            <MemberRow
+              key={member.key}
+              member={member}
+              reminder={reminders[member.key]}
+              onRemind={setTarget}
+              onOpenCv={setCvTarget}
+            />
           ))}
         </ul>
       )}
 
       <ReminderDialog member={target} onClose={() => setTarget(null)} />
+      <MemberCvDialog member={cvTarget} cv={cvTarget ? findCv(cvTarget) : null} onClose={() => setCvTarget(null)} />
     </LeaderShell>
   );
 }

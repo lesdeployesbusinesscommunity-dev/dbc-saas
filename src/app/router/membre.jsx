@@ -20,6 +20,42 @@ const membreRoutes = {
   Component: MembreSessionGuard,
   children: [
     {
+      // Mode DBC Marketplace : un espace à part, avec son propre cadre (pas le
+      // cadre de l'espace membre). On y entre depuis le menu du profil. Même
+      // garde de session que le reste de /membre : un seul compte, une seule
+      // identité. Les rubriques acheteur / vendeur viendront en sous-routes.
+      path: "marketplace",
+      lazy: async () => ({
+        Component: (await import("app/pages/Marketplace/MarketplaceLayout")).default,
+      }),
+      children: [
+        {
+          index: true,
+          lazy: async () => ({
+            Component: (await import("app/pages/Marketplace")).default,
+          }),
+        },
+        {
+          path: "decouvrir",
+          lazy: async () => ({
+            Component: (await import("app/pages/Marketplace/Discover")).default,
+          }),
+        },
+        {
+          path: "boutique/:slug",
+          lazy: async () => ({
+            Component: (await import("app/pages/Marketplace/Boutique")).default,
+          }),
+        },
+        {
+          path: "guide",
+          lazy: async () => ({
+            Component: (await import("app/pages/Marketplace/Guide")).default,
+          }),
+        },
+      ],
+    },
+    {
       lazy: async () => ({
         Component: (await import("app/pages/Membre/layout/MembreLayout")).default,
       }),
