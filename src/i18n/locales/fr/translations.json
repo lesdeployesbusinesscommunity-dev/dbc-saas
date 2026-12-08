@@ -1234,6 +1234,13 @@
         }
       }
     },
+    "matricule": {
+      "label": "Matricule (facultatif)",
+      "placeholderAuto": "Automatique si vide (ex. DBC-0234-DE-7604)",
+      "hintAuto": "Laisse vide pour un matricule automatique, ou saisis le tien : lettres, chiffres et tirets.",
+      "hintEdit": "Tu peux le changer : le membre se connectera ensuite avec ce nouveau matricule. Pense à le lui transmettre.",
+      "invalid": "Matricule invalide : 3 à 30 caractères, uniquement des lettres sans accent, des chiffres et des tirets."
+    },
     "formation": {
       "title": "Gestion des formations",
       "filters": {

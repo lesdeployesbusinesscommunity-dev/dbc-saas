@@ -7,6 +7,7 @@ import { UtilisateurRepositoryPort } from '../../identite-acces/domaine/utilisat
 import { TransactionCoinsRepositoryPort } from '../../gamification/domaine/transaction-coins.repository.port';
 import { AttribuerCoinsManuellementUseCase } from '../../gamification/application/attribuer-coins-manuellement.use-case';
 import { EnregistrerAuditUseCase } from '../../gouvernance/application/enregistrer-audit.use-case';
+import { ChoisirNiveauAdhesionUseCase } from '../../adhesion/application/choisir-niveau-adhesion.use-case';
 
 export interface ModifierMembreParAdminCommande {
   membreId: string;
@@ -17,6 +18,8 @@ export interface ModifierMembreParAdminCommande {
   statut?: 'actif' | 'desactive';
   /** Nouveau solde de Coins voulu : l'écart est inscrit au registre comme un ajustement admin. */
   soldeCoins?: number;
+  /** Nouveau matricule choisi par l'admin (format libre contrôlé, unique). */
+  matricule?: string;
 }
 
 /**
@@ -36,6 +39,7 @@ export class ModifierMembreParAdminUseCase {
     private readonly transactions: TransactionCoinsRepositoryPort,
     private readonly attribuerCoins: AttribuerCoinsManuellementUseCase,
     private readonly enregistrerAudit: EnregistrerAuditUseCase,
+    private readonly choisirNiveau: ChoisirNiveauAdhesionUseCase,
   ) {}
 
   async executer(commande: ModifierMembreParAdminCommande): Promise<void> {
@@ -45,6 +49,13 @@ export class ModifierMembreParAdminUseCase {
       throw new NotFoundException('Membre introuvable');
     }
 
+    const ancienMatricule = membre.matricule;
+    if (commande.matricule?.trim()) {
+      const nouveau = await this.choisirNiveau.verifierMatriculeDisponible(commande.matricule, membre.id);
+      if (nouveau !== membre.matricule) {
+        membre.changerMatricule(nouveau);
+      }
+    }
     if (commande.profil) {
       membre.mettreAJourProfil(commande.profil);
     }
@@ -97,6 +108,7 @@ export class ModifierMembreParAdminUseCase {
         niveau: commande.codeNiveau,
         statut: commande.statut,
         soldeCoins: commande.soldeCoins,
+        ...(membre.matricule !== ancienMatricule ? { ancienMatricule, nouveauMatricule: membre.matricule } : {}),
       },
     });
   }

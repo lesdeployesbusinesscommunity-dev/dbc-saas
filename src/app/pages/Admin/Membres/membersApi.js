@@ -75,6 +75,8 @@ export function createPayload(levelKey, form) {
     temporaryPassword: form.temporaryPassword,
     levelCode: LEVEL_CODE_BY_KEY[levelKey] ?? levelKey,
     sponsorMembershipNumber: form.sponsorMatricule?.trim() || undefined,
+    // Vide = matricule attribué automatiquement par le serveur.
+    membershipNumber: form.matricule?.trim() || undefined,
   };
 }
 
@@ -84,6 +86,8 @@ export function updatePayload(levelKey, form) {
     ...profileFields(form),
     levelCode: LEVEL_CODE_BY_KEY[levelKey] ?? levelKey,
     coins: Number(form.coins) || 0,
+    // Vide = on garde le matricule actuel.
+    ...(form.matricule?.trim() ? { membershipNumber: form.matricule.trim() } : {}),
     ...(form.status === "actif" || form.status === "desactive" ? { status: form.status } : {}),
   };
 }

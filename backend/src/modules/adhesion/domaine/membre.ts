@@ -9,7 +9,8 @@
  * Le profil (nom, ville, profession, photo) est recopié de la demande
  * d'inscription à la validation, puis tenu à jour par l'équipe DBC ("Gestion
  * des membres") : dans l'espace membre il est en lecture seule. Le matricule
- * n'est jamais modifiable.
+ * est attribué automatiquement ou choisi par l'administrateur, et seul
+ * l'administrateur peut le changer ensuite (voir changerMatricule).
  */
 export type StatutMembre = 'actif';
 
@@ -37,7 +38,7 @@ export const PROFIL_VIDE: ProfilMembre = {
 export class Membre {
   private constructor(
     public readonly id: string,
-    public readonly matricule: string,
+    public matricule: string,
     public statut: StatutMembre,
     public niveauActuelId: number,
     public profil: ProfilMembre,
@@ -75,5 +76,14 @@ export class Membre {
 
   changerNiveau(niveauId: number): void {
     this.niveauActuelId = niveauId;
+  }
+
+  /**
+   * Par l'administrateur uniquement. Le matricule reçu est déjà normalisé et
+   * son unicité vérifiée (voir normaliserMatriculeManuel et
+   * ModifierMembreParAdminUseCase). Le membre se connecte ensuite avec le nouveau.
+   */
+  changerMatricule(nouveauMatricule: string): void {
+    this.matricule = nouveauMatricule;
   }
 }

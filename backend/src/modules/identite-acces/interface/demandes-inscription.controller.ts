@@ -74,6 +74,7 @@ export class DemandesInscriptionController {
     const { utilisateur, membre } = await this.validerDemande.executer({
       demandeId: id,
       motDePasseTemporaire: dto.temporaryPassword,
+      matricule: dto.membershipNumber,
     });
     return {
       userId: utilisateur.id,

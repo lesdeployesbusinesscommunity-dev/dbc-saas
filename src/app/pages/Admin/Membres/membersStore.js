@@ -235,7 +235,7 @@ function autoEndTerm(terms, member, reason) {
 }
 
 const TRACKED_FIELDS = [
-  "name", "role", "domain", "city", "country", "sponsorName", "sponsorMatricule", "coins",
+  "matricule", "name", "role", "domain", "city", "country", "sponsorName", "sponsorMatricule", "coins",
   "email", "whatsapp",
 ];
 

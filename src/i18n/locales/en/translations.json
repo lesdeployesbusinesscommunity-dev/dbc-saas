@@ -1234,6 +1234,13 @@
         }
       }
     },
+    "matricule": {
+      "label": "Membership number (optional)",
+      "placeholderAuto": "Automatic if empty (e.g. DBC-0234-DE-7604)",
+      "hintAuto": "Leave empty for an automatic number, or type your own: letters, digits and hyphens.",
+      "hintEdit": "You can change it: the member will then log in with this new number. Remember to tell them.",
+      "invalid": "Invalid membership number: 3 to 30 characters, only unaccented letters, digits and hyphens."
+    },
     "formation": {
       "title": "Training Management",
       "filters": {

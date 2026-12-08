@@ -11,6 +11,8 @@ import { EnregistrerAuditUseCase } from '../../gouvernance/application/enregistr
 export interface ValiderDemandeInscriptionCommande {
   demandeId: string;
   motDePasseTemporaire: string;
+  /** Matricule choisi par l'admin ; absent ou vide = attribution automatique. */
+  matricule?: string;
 }
 
 export interface DemandeValidee {
@@ -48,6 +50,12 @@ export class ValiderDemandeInscriptionUseCase {
       throw new NotFoundException('Demande d’inscription introuvable');
     }
 
+    // Matricule manuel contrôlé AVANT de créer le compte : un matricule refusé
+    // (format, doublon) ne doit pas laisser un compte sans adhésion.
+    const matricule = commande.matricule?.trim()
+      ? await this.choisirNiveau.verifierMatriculeDisponible(commande.matricule)
+      : undefined;
+
     const motDePasseHache = await this.hacheur.hacher(commande.motDePasseTemporaire);
     const resultatUtilisateur = Utilisateur.creerParAdmin({
       telephone: demande.telephone,
@@ -62,6 +70,7 @@ export class ValiderDemandeInscriptionUseCase {
     const membre = await this.choisirNiveau.executer({
       utilisateurId: utilisateur.id!,
       codeNiveau: demande.niveauSouhaiteCode,
+      matricule,
       profil: {
         prenom: demande.prenom,
         nom: demande.nom,

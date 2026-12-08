@@ -8,10 +8,13 @@ import { useTranslation } from "react-i18next";
 import { levels } from "app/pages/Simulateur/data";
 import { MonthPicker } from "../components/MonthPicker";
 import { levelNumbers, statusOptions } from "./mockData";
+import { formaterSaisieMatricule, matriculeValide } from "utils/matricule";
 
 // ----------------------------------------------------------------------
 
 const EMPTY_FORM = {
+  // Vide à la création = matricule attribué automatiquement par le serveur.
+  matricule: "",
   name: "",
   role: "",
   domain: "",
@@ -38,6 +41,7 @@ function formFromMember(member) {
     tontineStartMonth: member.tontineStartMonth ?? "",
     email: member.email ?? "",
     whatsapp: member.whatsapp ?? member.phone ?? "",
+    matricule: member.matricule ?? "",
     name,
     role,
     domain,
@@ -70,9 +74,11 @@ function FormSection({ title, children }) {
 // - "edit" : "Mettre à jour" depuis le menu "..." d'une ligne.
 // - "view" : lecture seule (champs grisés).
 //
-// Le matricule est attribué par le SERVEUR à la création (format DBC du
-// cahier des charges, unique) : à l'ajout, le champ l'annonce simplement ;
-// ensuite il n'est plus modifiable. Pour créer le compte, l'admin donne
+// Le matricule : à l'ajout, l'admin peut le saisir lui-même, ou laisser le
+// champ vide pour que le SERVEUR en attribue un (format DBC du cahier des
+// charges). En modification, il peut le changer : le membre se connectera
+// ensuite avec le nouveau. Le serveur refuse un matricule déjà attribué
+// (voir utils/matricule.js pour le format accepté). Pour créer le compte, l'admin donne
 // aussi le numéro WhatsApp du membre (qui sert à se connecter) et un mot de
 // passe temporaire à lui transmettre.
 //
@@ -156,6 +162,10 @@ export function AddMemberModal({
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (readOnly || saving) return;
+    if (!matriculeValide(form.matricule ?? "")) {
+      setSubmitError(t("admin.matricule.invalid"));
+      return;
+    }
     setSaving(true);
     setSubmitError("");
     try {
@@ -206,25 +216,25 @@ export function AddMemberModal({
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <FormSection title={t("admin.membres.modal.sections.identity")}>
-              {mode === "add" && (
-                <label className="block text-xs font-semibold text-gray-500">
-                  {t("admin.membres.modal.matricule")}
-                  <input
-                    type="text"
-                    disabled
-                    value=""
-                    placeholder={t("admin.membres.modal.matriculeAuto")}
-                    className={INPUT}
-                  />
-                </label>
-              )}
-
-              {member && (
-                <label className="block text-xs font-semibold text-gray-500">
-                  {t("admin.membres.modal.matricule")}
-                  <input type="text" value={member.matricule} disabled className={INPUT} />
-                </label>
-              )}
+              <label className="block text-xs font-semibold text-gray-500">
+                {t("admin.membres.modal.matricule")}
+                <input
+                  type="text"
+                  disabled={readOnly}
+                  value={form.matricule ?? ""}
+                  onChange={(event) =>
+                    setForm((prev) => ({ ...prev, matricule: formaterSaisieMatricule(event.target.value) }))
+                  }
+                  placeholder={mode === "add" ? t("admin.matricule.placeholderAuto") : ""}
+                  autoComplete="off"
+                  className={`${INPUT} font-mono`}
+                />
+                {!readOnly && (
+                  <span className="mt-1 block text-[11px] font-normal text-gray-400">
+                    {t(mode === "add" ? "admin.matricule.hintAuto" : "admin.matricule.hintEdit")}
+                  </span>
+                )}
+              </label>
 
               <label className="block text-xs font-semibold text-gray-500">
                 {t("admin.membres.modal.fullName")}

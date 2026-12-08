@@ -68,7 +68,7 @@ export class MembresAdminController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Inscrire directement un membre (admin) — matricule attribué automatiquement' })
+  @ApiOperation({ summary: 'Inscrire directement un membre (admin) — matricule choisi, ou automatique si vide' })
   async creer(@Body() dto: CreerMembreAdminDto) {
     const membre = await this.creerMembre.executer({
       telephone: dto.phoneNumber,
@@ -76,6 +76,7 @@ export class MembresAdminController {
       motDePasseTemporaire: dto.temporaryPassword,
       codeNiveau: dto.levelCode,
       matriculeParrain: dto.sponsorMembershipNumber?.trim().toUpperCase() || undefined,
+      matricule: dto.membershipNumber,
       profil: {
         prenom: dto.firstName,
         nom: dto.lastName,
@@ -97,6 +98,7 @@ export class MembresAdminController {
       codeNiveau: dto.levelCode,
       statut: dto.status,
       soldeCoins: dto.coins,
+      matricule: dto.membershipNumber,
       profil: {
         prenom: dto.firstName,
         nom: dto.lastName,

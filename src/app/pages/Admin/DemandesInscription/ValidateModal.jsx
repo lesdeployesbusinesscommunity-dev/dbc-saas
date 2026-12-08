@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 
 // Local Imports
 import { valider } from "api/demandesInscription";
+import { formaterSaisieMatricule, matriculeValide } from "utils/matricule";
 
 // ----------------------------------------------------------------------
 
@@ -39,6 +40,8 @@ function genererMotDePasse() {
 export function ValidateModal({ open, demande, onClose, onValidated }) {
   const { t } = useTranslation();
   const [password, setPassword] = useState("");
+  // Matricule choisi par l'admin ; vide = attribué automatiquement par le serveur.
+  const [membershipNumber, setMembershipNumber] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null); // { membershipNumber, phoneNumber } | null
@@ -47,6 +50,7 @@ export function ValidateModal({ open, demande, onClose, onValidated }) {
   useEffect(() => {
     if (open) {
       setPassword(genererMotDePasse());
+      setMembershipNumber("");
       setError("");
       setResult(null);
       setCopiedField(null);
@@ -61,14 +65,25 @@ export function ValidateModal({ open, demande, onClose, onValidated }) {
       setError("Le mot de passe doit faire au moins 8 caractères");
       return;
     }
+    if (!matriculeValide(membershipNumber)) {
+      setError(t("admin.matricule.invalid"));
+      return;
+    }
     setIsSubmitting(true);
     setError("");
     try {
-      const reponse = await valider(demande.id, { temporaryPassword: password });
+      const reponse = await valider(demande.id, {
+        temporaryPassword: password,
+        membershipNumber: membershipNumber.trim() || undefined,
+      });
       setResult({ membershipNumber: reponse.membershipNumber, phoneNumber: reponse.phoneNumber });
       onValidated();
     } catch (err) {
-      setError(err.message === "api.errors.validation" ? "Informations invalides" : "Impossible de valider cette demande");
+      // Le serveur explique précisément un refus de matricule (déjà attribué, format).
+      setError(
+        err.detail ??
+          (err.message === "api.errors.validation" ? "Informations invalides" : "Impossible de valider cette demande"),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -212,6 +227,21 @@ export function ValidateModal({ open, demande, onClose, onValidated }) {
                       <ArrowPathIcon aria-hidden="true" className="size-4" />
                     </button>
                   </div>
+                </label>
+
+                <label className="block text-sm font-semibold text-gray-700">
+                  {t("admin.matricule.label")}
+                  <input
+                    type="text"
+                    value={membershipNumber}
+                    onChange={(event) => setMembershipNumber(formaterSaisieMatricule(event.target.value))}
+                    placeholder={t("admin.matricule.placeholderAuto")}
+                    autoComplete="off"
+                    className="mt-1.5 w-full rounded-lg border border-[#52A2DF]/[0.32] bg-white px-4 py-2.5 font-mono text-sm text-gray-800 outline-none placeholder:font-sans placeholder:text-gray-400 focus:border-[#52A2DF]"
+                  />
+                  <span className="mt-1 block text-[11px] font-normal text-gray-400">
+                    {t("admin.matricule.hintAuto")}
+                  </span>
                 </label>
 
                 {error && (

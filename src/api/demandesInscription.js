@@ -19,11 +19,12 @@ export async function listerEnAttente() {
 }
 
 // POST /demandes-inscription/:id/valider (admin) — cree le compte + le
-// membre avec le mot de passe temporaire fourni par l'admin.
-export async function valider(id, { temporaryPassword }) {
+// membre avec le mot de passe temporaire fourni par l'admin, et le matricule
+// qu'il a choisi (absent ou vide = matricule automatique).
+export async function valider(id, { temporaryPassword, membershipNumber }) {
   const { data } = await httpClient.post(
     `/demandes-inscription/${id}/valider`,
-    { temporaryPassword },
+    { temporaryPassword, ...(membershipNumber ? { membershipNumber } : {}) },
   );
   return data;
 }

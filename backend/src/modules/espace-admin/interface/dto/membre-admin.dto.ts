@@ -62,6 +62,15 @@ export class CreerMembreAdminDto extends ProfilMembreDto {
   @IsOptional()
   @IsString()
   sponsorMembershipNumber?: string;
+
+  @ApiPropertyOptional({
+    example: 'DBC-0234-DE-7604',
+    description: 'Matricule choisi par l’admin (lettres, chiffres, tirets). Absent ou vide = matricule automatique.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  membershipNumber?: string;
 }
 
 export class ModifierMembreAdminDto extends ProfilMembreDto {
@@ -86,4 +95,13 @@ export class ModifierMembreAdminDto extends ProfilMembreDto {
   @IsInt()
   @Min(0)
   coins?: number;
+
+  @ApiPropertyOptional({
+    example: 'DBC-0234-DE-7604',
+    description: 'Nouveau matricule (lettres, chiffres, tirets). Le membre se connectera ensuite avec celui-ci.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  membershipNumber?: string;
 }

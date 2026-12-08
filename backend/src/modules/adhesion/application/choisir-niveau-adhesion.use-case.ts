@@ -1,15 +1,17 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Membre, ProfilMembre } from '../domaine/membre';
 import { MembreRepositoryPort } from '../domaine/membre.repository.port';
 import { NiveauAdhesionRepositoryPort } from '../domaine/niveau-adhesion.repository.port';
 import { HistoriqueNiveauMembre } from '../domaine/historique-niveau-membre';
-import { genererMatricule } from '../domaine/matricule';
+import { genererMatricule, normaliserMatriculeManuel } from '../domaine/matricule';
 
 export interface ChoisirNiveauAdhesionCommande {
   utilisateurId: string;
   codeNiveau: string;
   /** Recopié de la demande d'inscription validée (voir ValiderDemandeInscriptionUseCase). */
   profil?: Partial<ProfilMembre>;
+  /** Matricule choisi par l'administrateur ; absent ou vide = attribution automatique. */
+  matricule?: string;
 }
 
 /**
@@ -37,8 +39,9 @@ export class ChoisirNiveauAdhesionUseCase {
       throw new NotFoundException('Niveau d’adhésion inconnu');
     }
 
-    const numeroSequence = await this.membres.prochainNumeroSequenceMatricule();
-    const matricule = genererMatricule(new Date().getFullYear(), numeroSequence);
+    const matricule = commande.matricule?.trim()
+      ? await this.verifierMatriculeDisponible(commande.matricule)
+      : genererMatricule(new Date().getFullYear(), await this.membres.prochainNumeroSequenceMatricule());
 
     const membre = Membre.creer({ id: commande.utilisateurId, matricule, niveauActuelId: niveau.id, profil: commande.profil });
     const membreSauvegarde = await this.membres.sauvegarder(membre);
@@ -52,5 +55,23 @@ export class ChoisirNiveauAdhesionUseCase {
     );
 
     return membreSauvegarde;
+  }
+
+  /**
+   * Contrôle un matricule saisi à la main (format + unicité) et le renvoie
+   * normalisé. Appelé AVANT de créer le compte par les écrans d'admin, pour
+   * qu'un matricule refusé ne laisse pas derrière lui un compte sans adhésion.
+   * "membreIdActuel" : le membre qui porte déjà ce matricule n'est pas un doublon.
+   */
+  async verifierMatriculeDisponible(saisie: string, membreIdActuel?: string): Promise<string> {
+    const resultat = normaliserMatriculeManuel(saisie);
+    if (!resultat.succes) {
+      throw new BadRequestException(resultat.erreur);
+    }
+    const porteur = await this.membres.trouverParMatricule(resultat.valeur!);
+    if (porteur && porteur.id !== membreIdActuel) {
+      throw new ConflictException(`Le matricule ${resultat.valeur} est déjà attribué à un autre membre.`);
+    }
+    return resultat.valeur!;
   }
 }

@@ -14,6 +14,8 @@ export interface CreerMembreParAdminCommande {
   codeNiveau: string;
   matriculeParrain?: string;
   profil: Partial<ProfilMembre>;
+  /** Matricule choisi par l'admin ; absent ou vide = attribution automatique. */
+  matricule?: string;
 }
 
 /**
@@ -37,6 +39,10 @@ export class CreerMembreParAdminUseCase {
     if (await this.utilisateurs.trouverParTelephone(commande.telephone)) {
       throw new ConflictException('Un compte existe déjà avec ce numéro de téléphone');
     }
+    // Contrôlé avant de créer le compte (voir ChoisirNiveauAdhesionUseCase.verifierMatriculeDisponible).
+    const matricule = commande.matricule?.trim()
+      ? await this.choisirNiveau.verifierMatriculeDisponible(commande.matricule)
+      : undefined;
     const resultat = Utilisateur.creerParAdmin({
       telephone: commande.telephone,
       email: commande.email,
@@ -51,6 +57,7 @@ export class CreerMembreParAdminUseCase {
       utilisateurId: utilisateur.id!,
       codeNiveau: commande.codeNiveau,
       profil: commande.profil,
+      matricule,
     });
     await this.enregistrerParrainage.executer({ membreId: membre.id, matriculeParrain: commande.matriculeParrain });
 

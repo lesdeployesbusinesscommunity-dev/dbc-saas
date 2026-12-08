@@ -76,24 +76,21 @@ function normalizeError(error) {
     return { status, message: "api.errors.notFound" };
   }
 
+  // "detail" porte le message metier du backend (ex : "Caisse insuffisante...",
+  // "Le matricule X est deja attribue...") quand c'est une simple phrase, que
+  // la page peut choisir d'afficher. Jamais le corps brut de la reponse.
+  const rawDetail = error.response.data?.error?.message;
+  const detail = typeof rawDetail === "string" && rawDetail.length <= 200 ? rawDetail : null;
+
   if (status === 409) {
-    // Conflit (ex: numero de telephone deja utilise) : distinct d'une
-    // erreur de saisie invalide, sinon l'utilisateur cherche a tort une
+    // Conflit (ex: numero de telephone ou matricule deja utilise) : distinct
+    // d'une erreur de saisie invalide, sinon l'utilisateur cherche a tort une
     // faute dans son formulaire alors que ses informations sont correctes.
-    return { status, message: "api.errors.conflict" };
+    return { status, message: "api.errors.conflict", detail };
   }
 
-  // 400 / 422 etc. : erreurs de validation ou regle metier refusee. On ne
-  // remonte pas le corps brut renvoye par le backend, seulement une cle de
-  // traduction generique ; "detail" porte en plus le message metier du
-  // backend (ex : "Caisse insuffisante...") quand c'est une simple phrase,
-  // que la page peut choisir d'afficher.
-  const detail = error.response.data?.error?.message;
-  return {
-    status,
-    message: "api.errors.validation",
-    detail: typeof detail === "string" && detail.length <= 200 ? detail : null,
-  };
+  // 400 / 422 etc. : erreurs de validation ou regle metier refusee.
+  return { status, message: "api.errors.validation", detail };
 }
 
 // Le backend enveloppe toute reponse de succes dans { data: ... } (contrat
