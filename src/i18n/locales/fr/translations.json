@@ -5525,7 +5525,8 @@
         }
       },
       "guideCta": "Comprendre la Marketplace",
-      "discoverCta": "Découvrir les boutiques"
+      "discoverCta": "Découvrir les boutiques",
+      "shopCta": "Ma boutique"
     },
     "backShort": "Mon espace",
     "guide": {
@@ -5707,9 +5708,12 @@
       "cancel": "Annuler",
       "send": "Envoyer",
       "sentTitle": "Message envoyé",
-      "sentText": "{{shop}} a bien reçu ta demande. La messagerie complète arrive bientôt : ce message est pour l'instant simulé.",
+      "sentText": "Ton message a été transmis à {{shop}}. Le vendeur le retrouve dans sa boutique, avec ton numéro pour te répondre.",
       "prefillProduct": "Bonjour, je suis intéressé(e) par « {{product}} ». Est-il disponible ?",
-      "prefillShop": "Bonjour, j'aimerais en savoir plus sur les offres de {{shop}}."
+      "prefillShop": "Bonjour, j'aimerais en savoir plus sur les offres de {{shop}}.",
+      "error": "Le message n'a pas pu être envoyé. Réessaie.",
+      "sending": "Envoi…",
+      "whatsapp": "Écrire sur WhatsApp"
     },
     "share": {
       "title": "Lien de la boutique",
@@ -5740,7 +5744,8 @@
       "seller": "Le vendeur",
       "memberDbc": "Membre DBC",
       "notFoundTitle": "Boutique introuvable",
-      "notFoundText": "Cette boutique n'existe pas ou n'est plus disponible."
+      "notFoundText": "Cette boutique n'existe pas ou n'est plus disponible.",
+      "manage": "Gérer ma boutique"
     },
     "discover": {
       "title": "Découvrir",
@@ -5764,6 +5769,92 @@
       "emptyTitle": "Aucun article trouvé",
       "emptyText": "Essaie un autre mot, ou retire le filtre de catégorie.",
       "reset": "Tout afficher"
+    },
+    "catalog": {
+      "loading": "Chargement de la Marketplace…",
+      "errorTitle": "La Marketplace n'a pas pu être chargée",
+      "errorText": "Vérifie ta connexion puis réessaie.",
+      "retry": "Réessayer",
+      "emptyTitle": "Aucune boutique pour l'instant",
+      "emptyText": "La Marketplace vient d'ouvrir : sois parmi les premiers membres à y présenter tes produits et services.",
+      "openShop": "Ouvrir ma boutique"
+    },
+    "review": {
+      "open": "Donner mon avis",
+      "edit": "Modifier mon avis",
+      "title": "Ton avis sur cette boutique",
+      "label": "Ton commentaire",
+      "placeholder": "Qualité, délai, accueil du vendeur…",
+      "needRating": "Choisis une note de 1 à 5 étoiles.",
+      "needText": "Ajoute un commentaire de quelques mots.",
+      "error": "L'avis n'a pas pu être enregistré. Réessaie.",
+      "saving": "Enregistrement…",
+      "submit": "Publier mon avis"
+    },
+    "myShop": {
+      "openTitle": "Ouvre ta boutique sur la Marketplace",
+      "openText": "Présente tes produits et services à toute la communauté DBC. Les membres te contactent depuis ta boutique (message ou WhatsApp) et la vente se conclut entre vous.",
+      "openForm": "Ma boutique",
+      "openButton": "Ouvrir ma boutique",
+      "opened": "Ta boutique est ouverte ! Ajoute maintenant tes premiers articles.",
+      "editShop": "Modifier la présentation",
+      "viewPublic": "Voir ma boutique",
+      "suspended": "Ta boutique a été retirée du catalogue par l'administration. Contacte l'équipe DBC pour en savoir plus.",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "Modifications enregistrées.",
+      "saveError": "L'enregistrement a échoué. Réessaie.",
+      "needCategory": "Choisis au moins une catégorie.",
+      "articlesTitle": "Mes articles ({{count}})",
+      "addArticle": "Ajouter un article",
+      "editArticle": "Modifier l'article",
+      "noArticles": "Aucun article pour l'instant. Ajoute ton premier produit ou service.",
+      "added": "Article ajouté à ta boutique.",
+      "hiddenTag": "masqué",
+      "hide": "Masquer du catalogue",
+      "show": "Remettre dans le catalogue",
+      "hiddenDone": "Article masqué : les membres ne le voient plus.",
+      "shownDone": "Article remis dans le catalogue.",
+      "delete": "Supprimer",
+      "confirmDelete": "Supprimer définitivement « {{name}} » ?",
+      "deleted": "Article supprimé.",
+      "messagesTitle": "Messages reçus ({{count}})",
+      "noMessages": "Aucun message pour l'instant. Les membres t'écrivent depuis ta boutique.",
+      "about": "à propos de « {{product}} »",
+      "reply": "Répondre sur WhatsApp ({{phone}})",
+      "replyText": "Bonjour, je vous réponds au sujet de votre message à {{shop}} sur la DBC Marketplace.",
+      "choosePhoto": "Choisir une photo",
+      "changePhoto": "Changer la photo",
+      "removePhoto": "Retirer",
+      "photoHint": "JPG ou PNG, 5 Mo au maximum.",
+      "photoNotImage": "Ce fichier n'est pas une image.",
+      "photoTooBig": "Photo trop lourde (5 Mo au maximum).",
+      "photoError": "La photo n'a pas pu être envoyée. Réessaie.",
+      "fields": {
+        "name": "Nom de la boutique",
+        "nameHint": "Il sert aussi d'adresse à ta boutique : il ne pourra plus changer dans l'adresse.",
+        "description": "Présentation",
+        "descriptionHint": "Ce que tu vends, pour qui, comment tu livres…",
+        "city": "Ville",
+        "country": "Pays",
+        "whatsapp": "Numéro WhatsApp",
+        "whatsappHint": "Les membres pourront t'écrire directement. Vide = ton numéro de connexion.",
+        "categories": "Catégories ({{max}} au maximum)",
+        "logo": "Logo",
+        "cover": "Photo de couverture",
+        "articleName": "Nom de l'article",
+        "category": "Catégorie",
+        "price": "Prix (FCFA)",
+        "promo": "Promotion (%)",
+        "finalPrice": "Prix après promotion : {{price}}",
+        "unlimited": "Pas de stock (service, formation…)",
+        "stock": "Quantité disponible",
+        "articleText": "Description",
+        "photo": "Photo de l'article",
+        "visible": "Visible dans le catalogue",
+        "priceInvalid": "Indique un prix en FCFA (nombre entier).",
+        "stockInvalid": "Indique la quantité disponible (nombre entier)."
+      }
     }
   }
 }

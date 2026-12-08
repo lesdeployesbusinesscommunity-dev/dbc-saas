@@ -3,14 +3,20 @@ import { useState } from "react";
 import PropTypes from "prop-types";
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import { useTranslation } from "react-i18next";
-import { CheckCircleIcon, XMarkIcon } from "@heroicons/react/24/solid";
+import { ChatBubbleOvalLeftEllipsisIcon, CheckCircleIcon, XMarkIcon } from "@heroicons/react/24/solid";
+
+// Local Imports
+import { contacterVendeur } from "api/marketplace";
+import { whatsappLink } from "./marketplaceData";
 
 // ----------------------------------------------------------------------
 
 // « Contacter le vendeur » : un message court adressé à la boutique, avec
-// l'article concerné s'il y en a un. La messagerie n'est pas encore branchée au
-// backend : l'envoi est simulé (le message n'est conservé nulle part) et la
-// confirmation le dit. "target" : { shop, product? } ; null = fermé.
+// l'article concerné s'il y en a un. Le message est enregistré sur le serveur
+// (POST /marketplace/boutiques/:slug/messages) : le vendeur le lit dans « Ma
+// boutique », avec le numéro de l'expéditeur pour lui répondre. Si le vendeur
+// a donné un numéro WhatsApp, on propose aussi de lui écrire directement.
+// "target" : { shop, product? } ; null = fermé.
 function ContactForm({ target, onClose }) {
   const { t } = useTranslation();
   const { shop, product } = target;
@@ -19,7 +25,25 @@ function ContactForm({ target, onClose }) {
       ? t("marketplace.contact.prefillProduct", { product: product.name })
       : t("marketplace.contact.prefillShop", { shop: shop.name }),
   );
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const whatsapp = whatsappLink(shop.whatsapp, message);
+
+  const send = async (event) => {
+    event.preventDefault();
+    if (!message.trim() || sending) return;
+    setSending(true);
+    setError("");
+    try {
+      await contacterVendeur(shop.slug, { message: message.trim(), productId: product?.id });
+      setSent(true);
+    } catch (err) {
+      setError(err?.detail || err?.message || t("marketplace.contact.error"));
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
     <Dialog open onClose={onClose} className="relative z-[60]">
@@ -49,12 +73,7 @@ function ContactForm({ target, onClose }) {
               </button>
             </div>
           ) : (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (message.trim()) setSent(true);
-              }}
-            >
+            <form onSubmit={send}>
               <DialogTitle className="pr-8 text-base font-bold text-gray-900">
                 {t("marketplace.contact.title", { shop: shop.name })}
               </DialogTitle>
@@ -65,19 +84,32 @@ function ContactForm({ target, onClose }) {
                   value={message}
                   onChange={(event) => setMessage(event.target.value)}
                   rows={5}
+                  maxLength={2000}
                   className="w-full resize-none rounded-2xl border-0 bg-gray-50 p-4 text-sm text-gray-700 outline-none ring-1 ring-black/5 focus:ring-2 focus:ring-[#52A2DF]"
                 />
               </label>
-              <div className="mt-4 flex justify-end gap-2">
+              {error && <p className="mt-2 text-sm font-semibold text-red-600">{error}</p>}
+              <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+                {whatsapp && (
+                  <a
+                    href={whatsapp}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mr-auto inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold text-[#128C7E] ring-1 ring-[#128C7E]/30 hover:bg-[#128C7E]/[0.06]"
+                  >
+                    <ChatBubbleOvalLeftEllipsisIcon aria-hidden="true" className="size-4" />
+                    {t("marketplace.contact.whatsapp")}
+                  </a>
+                )}
                 <button type="button" onClick={onClose} className="rounded-full px-5 py-2.5 text-sm font-semibold text-gray-500 hover:text-gray-900">
                   {t("marketplace.contact.cancel")}
                 </button>
                 <button
                   type="submit"
-                  disabled={!message.trim()}
+                  disabled={!message.trim() || sending}
                   className="rounded-full bg-[#EE7115] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#d9650f] disabled:bg-gray-200 disabled:text-gray-400"
                 >
-                  {t("marketplace.contact.send")}
+                  {sending ? t("marketplace.contact.sending") : t("marketplace.contact.send")}
                 </button>
               </div>
             </form>

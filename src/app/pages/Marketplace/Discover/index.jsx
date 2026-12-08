@@ -10,13 +10,13 @@ import { BoutiqueCard } from "../BoutiqueCard";
 import { ContactDialog } from "../ContactDialog";
 import { ProductCard } from "../ProductCard";
 import { ProductDialog } from "../ProductDialog";
+import { CatalogStatus } from "../CatalogStatus";
 import {
   boutiqueMatches,
-  boutiques,
   categories,
   finalPrice,
   productMatches,
-  products,
+  useMarketplaceCatalog,
 } from "../marketplaceData";
 
 // ----------------------------------------------------------------------
@@ -46,6 +46,8 @@ function SectionTitle({ title, count }) {
 
 export default function MarketplaceDiscover() {
   const { t } = useTranslation();
+  const catalog = useMarketplaceCatalog();
+  const { boutiques, products } = catalog;
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [sort, setSort] = useState("relevance");
@@ -60,7 +62,7 @@ export default function MarketplaceDiscover() {
         (boutique) =>
           boutiqueMatches(boutique, query) && (category === "all" || boutique.categories.includes(category)),
       ),
-    [query, category],
+    [boutiques, query, category],
   );
 
   const foundProducts = useMemo(
@@ -69,10 +71,23 @@ export default function MarketplaceDiscover() {
         products.filter((product) => productMatches(product, query) && (category === "all" || product.category === category)),
         sort,
       ),
-    [query, category, sort],
+    [products, query, category, sort],
   );
 
-  const promos = useMemo(() => products.filter((product) => product.promo > 0).sort((a, b) => b.promo - a.promo).slice(0, 4), []);
+  const promos = useMemo(
+    () => products.filter((product) => product.promo > 0).sort((a, b) => b.promo - a.promo).slice(0, 4),
+    [products],
+  );
+
+  // Chargement, erreur, ou Marketplace encore vide : voir CatalogStatus.
+  if (catalog.status !== "ready" || boutiques.length === 0) {
+    return (
+      <Page title={t("marketplace.discover.title")}>
+        <h1 className="text-xl font-bold text-gray-900">{t("marketplace.discover.title")}</h1>
+        <CatalogStatus catalog={catalog} />
+      </Page>
+    );
+  }
 
   const openContact = (shop, product) => {
     setOpenProduct(null);
@@ -131,7 +146,7 @@ export default function MarketplaceDiscover() {
         </ul>
       </nav>
 
-      {!filtering && (
+      {!filtering && promos.length > 0 && (
         <section aria-labelledby="discover-promos" className="mt-8">
           <h2 id="discover-promos" className="text-base font-bold text-gray-900">
             {t("marketplace.discover.promosTitle")}

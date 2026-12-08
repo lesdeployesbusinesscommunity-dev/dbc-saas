@@ -9,14 +9,15 @@ import { boutiqueLogo } from "./marketplaceData";
 
 // ----------------------------------------------------------------------
 
-// Le logo d'une boutique : sa photo (public/marketplace/boutiques/<slug>-logo.jpg)
-// si elle existe, sinon un rond avec les initiales du nom.
+// Le logo d'une boutique : la photo téléversée par le vendeur s'il en a mis une
+// (et qu'elle se charge), sinon un rond avec les initiales du nom.
 export function BoutiqueLogo({ boutique, size = "size-10", className }) {
   const [missing, setMissing] = useState(false);
-  if (missing) return <Avatar name={boutique.name} size={size} className={className} />;
+  const src = boutiqueLogo(boutique);
+  if (missing || !src) return <Avatar name={boutique.name} size={size} className={className} />;
   return (
     <img
-      src={boutiqueLogo(boutique)}
+      src={src}
       alt={boutique.name}
       onError={() => setMissing(true)}
       className={clsx(size, "shrink-0 rounded-full bg-white object-cover", className)}

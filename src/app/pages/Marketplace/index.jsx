@@ -53,6 +53,13 @@ export default function MarketplaceHome() {
             {t("marketplace.home.discoverCta")}
           </Link>
           <Link
+            to="/membre/marketplace/ma-boutique"
+            className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-gray-900 transition-colors hover:bg-white/90"
+          >
+            <BuildingStorefrontIcon aria-hidden="true" className="size-4" />
+            {t("marketplace.home.shopCta")}
+          </Link>
+          <Link
             to="/membre/marketplace/guide"
             className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white ring-1 ring-white/30 transition-colors hover:bg-white/10"
           >

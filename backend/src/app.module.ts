@@ -19,6 +19,7 @@ import { EspaceMembreModule } from './modules/espace-membre/espace-membre.module
 import { EspaceAdminModule } from './modules/espace-admin/espace-admin.module';
 import { DemandesMembresModule } from './modules/demandes-membres/demandes-membres.module';
 import { ParametresPlateformeModule } from './modules/parametres-plateforme/parametres-plateforme.module';
+import { MarketplaceModule } from './modules/marketplace/marketplace.module';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { ParametresPlateformeModule } from './modules/parametres-plateforme/para
     EspaceAdminModule,
     DemandesMembresModule,
     ParametresPlateformeModule,
+    MarketplaceModule,
   ],
 })
 export class AppModule {}

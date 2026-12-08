@@ -48,6 +48,12 @@ const membreRoutes = {
           }),
         },
         {
+          path: "ma-boutique",
+          lazy: async () => ({
+            Component: (await import("app/pages/Marketplace/MaBoutique")).default,
+          }),
+        },
+        {
           path: "guide",
           lazy: async () => ({
             Component: (await import("app/pages/Marketplace/Guide")).default,

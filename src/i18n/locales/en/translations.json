@@ -5525,7 +5525,8 @@
         }
       },
       "guideCta": "Understand the Marketplace",
-      "discoverCta": "Explore the shops"
+      "discoverCta": "Explore the shops",
+      "shopCta": "My shop"
     },
     "backShort": "My space",
     "guide": {
@@ -5707,9 +5708,12 @@
       "cancel": "Cancel",
       "send": "Send",
       "sentTitle": "Message sent",
-      "sentText": "{{shop}} has received your request. Full messaging is coming soon: this message is simulated for now.",
+      "sentText": "Your message was sent to {{shop}}. The seller finds it in their shop, with your number to reply.",
       "prefillProduct": "Hello, I am interested in \"{{product}}\". Is it available?",
-      "prefillShop": "Hello, I would like to know more about {{shop}}'s offers."
+      "prefillShop": "Hello, I would like to know more about {{shop}}'s offers.",
+      "error": "The message could not be sent. Please try again.",
+      "sending": "Sending…",
+      "whatsapp": "Message on WhatsApp"
     },
     "share": {
       "title": "Shop link",
@@ -5740,7 +5744,8 @@
       "seller": "The seller",
       "memberDbc": "DBC member",
       "notFoundTitle": "Shop not found",
-      "notFoundText": "This shop does not exist or is no longer available."
+      "notFoundText": "This shop does not exist or is no longer available.",
+      "manage": "Manage my shop"
     },
     "discover": {
       "title": "Discover",
@@ -5764,6 +5769,92 @@
       "emptyTitle": "No item found",
       "emptyText": "Try another word, or remove the category filter.",
       "reset": "Show everything"
+    },
+    "catalog": {
+      "loading": "Loading the Marketplace…",
+      "errorTitle": "The Marketplace could not be loaded",
+      "errorText": "Check your connection and try again.",
+      "retry": "Try again",
+      "emptyTitle": "No shops yet",
+      "emptyText": "The Marketplace has just opened: be one of the first members to showcase your products and services.",
+      "openShop": "Open my shop"
+    },
+    "review": {
+      "open": "Leave a review",
+      "edit": "Edit my review",
+      "title": "Your review of this shop",
+      "label": "Your comment",
+      "placeholder": "Quality, delivery time, seller's welcome…",
+      "needRating": "Choose a rating from 1 to 5 stars.",
+      "needText": "Add a short comment.",
+      "error": "The review could not be saved. Please try again.",
+      "saving": "Saving…",
+      "submit": "Post my review"
+    },
+    "myShop": {
+      "openTitle": "Open your shop on the Marketplace",
+      "openText": "Showcase your products and services to the whole DBC community. Members contact you from your shop (message or WhatsApp) and you close the sale together.",
+      "openForm": "My shop",
+      "openButton": "Open my shop",
+      "opened": "Your shop is open! Now add your first items.",
+      "editShop": "Edit details",
+      "viewPublic": "View my shop",
+      "suspended": "Your shop was removed from the catalogue by the administration. Contact the DBC team to find out more.",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Changes saved.",
+      "saveError": "Saving failed. Please try again.",
+      "needCategory": "Choose at least one category.",
+      "articlesTitle": "My items ({{count}})",
+      "addArticle": "Add an item",
+      "editArticle": "Edit item",
+      "noArticles": "No items yet. Add your first product or service.",
+      "added": "Item added to your shop.",
+      "hiddenTag": "hidden",
+      "hide": "Hide from the catalogue",
+      "show": "Show in the catalogue",
+      "hiddenDone": "Item hidden: members no longer see it.",
+      "shownDone": "Item back in the catalogue.",
+      "delete": "Delete",
+      "confirmDelete": "Permanently delete \"{{name}}\"?",
+      "deleted": "Item deleted.",
+      "messagesTitle": "Messages received ({{count}})",
+      "noMessages": "No messages yet. Members write to you from your shop.",
+      "about": "about \"{{product}}\"",
+      "reply": "Reply on WhatsApp ({{phone}})",
+      "replyText": "Hello, I'm replying to your message to {{shop}} on the DBC Marketplace.",
+      "choosePhoto": "Choose a photo",
+      "changePhoto": "Change photo",
+      "removePhoto": "Remove",
+      "photoHint": "JPG or PNG, 5 MB max.",
+      "photoNotImage": "This file is not an image.",
+      "photoTooBig": "Photo too large (5 MB max).",
+      "photoError": "The photo could not be uploaded. Please try again.",
+      "fields": {
+        "name": "Shop name",
+        "nameHint": "It is also your shop's address: it can't change in the address afterwards.",
+        "description": "Description",
+        "descriptionHint": "What you sell, to whom, how you deliver…",
+        "city": "City",
+        "country": "Country",
+        "whatsapp": "WhatsApp number",
+        "whatsappHint": "Members can message you directly. Empty = your login number.",
+        "categories": "Categories ({{max}} max)",
+        "logo": "Logo",
+        "cover": "Cover photo",
+        "articleName": "Item name",
+        "category": "Category",
+        "price": "Price (FCFA)",
+        "promo": "Discount (%)",
+        "finalPrice": "Price after discount: {{price}}",
+        "unlimited": "No stock (service, training…)",
+        "stock": "Quantity available",
+        "articleText": "Description",
+        "photo": "Item photo",
+        "visible": "Visible in the catalogue",
+        "priceInvalid": "Enter a price in FCFA (whole number).",
+        "stockInvalid": "Enter the quantity available (whole number)."
+      }
     }
   }
 }

@@ -33,12 +33,11 @@ import { MarketplaceWordmark } from "./MarketplaceWordmark";
 // de l'espace membre, voir router/membre.jsx) : un seul compte, une seule
 // identité.
 //
-// Les rubriques d'acheteur et de vendeur ne sont pas encore construites : elles
-// figurent dans le menu, grisées avec la mention « Bientôt », pour montrer
-// l'organisation du mode sans lien mort.
+// « Ma boutique » (côté vendeur) est ouverte. Les autres rubriques ne sont pas
+// encore construites : elles figurent dans le menu, grisées avec la mention
+// « Bientôt », pour montrer l'organisation du mode sans lien mort.
 const upcoming = [
   { key: "purchases", labelKey: "marketplace.nav.purchases", Icon: ShoppingBagIcon },
-  { key: "shop", labelKey: "marketplace.nav.shop", Icon: BuildingStorefrontIcon },
   { key: "offers", labelKey: "marketplace.nav.offers", Icon: WrenchScrewdriverIcon },
   { key: "network", labelKey: "marketplace.nav.network", Icon: UserGroupIcon },
 ];
@@ -124,6 +123,7 @@ function Sidebar() {
               labelKey="marketplace.nav.discover"
               Icon={MagnifyingGlassIcon}
             />
+            <PageLink to="/membre/marketplace/ma-boutique" labelKey="marketplace.nav.shop" Icon={BuildingStorefrontIcon} />
             <PageLink to="/membre/marketplace/guide" labelKey="marketplace.nav.guide" Icon={BookOpenIcon} />
           </div>
           <div>

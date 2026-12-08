@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
   ArrowLeftIcon,
+  BuildingStorefrontIcon,
   CalendarDaysIcon,
   ChatBubbleLeftRightIcon,
   CheckBadgeIcon,
@@ -15,7 +16,10 @@ import clsx from "clsx";
 // Local Imports
 import { Page } from "components/shared/Page";
 import { Avatar } from "app/pages/Admin/components/Avatar";
+import { currentMember } from "app/pages/Membre/currentMember";
 import { BoutiqueLogo } from "../BoutiqueLogo";
+import { CatalogStatus } from "../CatalogStatus";
+import { ReviewForm } from "../ReviewForm";
 import { ContactDialog } from "../ContactDialog";
 import { CoverArt } from "../CoverArt";
 import { ProductCard } from "../ProductCard";
@@ -31,6 +35,7 @@ import {
   ratingOf,
   reviewsOf,
   toneOfBoutique,
+  useMarketplaceCatalog,
 } from "../marketplaceData";
 
 // ----------------------------------------------------------------------
@@ -58,6 +63,7 @@ function NotFound() {
   );
 }
 
+// Le serveur renvoie la date de l'avis au format AAAA-MM-JJ.
 const dateFormat = (iso, lng) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString(lng === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
@@ -89,6 +95,9 @@ function BoutiqueView({ boutique }) {
     setContact({ shop, product });
   };
   const contactShop = () => setContact({ shop: boutique });
+  // Sa propre boutique : pas de « Contacter » ni d'avis, un lien vers « Ma boutique ».
+  const mine = Boolean(currentMember.id) && boutique.ownerId === currentMember.id;
+  const myReview = reviews.find((review) => review.authorId === currentMember.id) ?? null;
 
   return (
     <Page title={boutique.name}>
@@ -144,14 +153,24 @@ function BoutiqueView({ boutique }) {
             )}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={contactShop}
-          className="inline-flex items-center gap-2 rounded-full bg-[#EE7115] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#d9650f]"
-        >
-          <ChatBubbleLeftRightIcon aria-hidden="true" className="size-4" />
-          {t("marketplace.contact.button")}
-        </button>
+        {mine ? (
+          <Link
+            to="/membre/marketplace/ma-boutique"
+            className="inline-flex items-center gap-2 rounded-full bg-gray-900 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-gray-700"
+          >
+            <BuildingStorefrontIcon aria-hidden="true" className="size-4" />
+            {t("marketplace.boutique.manage")}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={contactShop}
+            className="inline-flex items-center gap-2 rounded-full bg-[#EE7115] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#d9650f]"
+          >
+            <ChatBubbleLeftRightIcon aria-hidden="true" className="size-4" />
+            {t("marketplace.contact.button")}
+          </button>
+        )}
       </header>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -224,6 +243,7 @@ function BoutiqueView({ boutique }) {
             <h2 id="boutique-reviews" className="text-base font-bold text-gray-900">
               {t("marketplace.boutique.reviews")} <span className="text-sm font-semibold text-gray-400">{count}</span>
             </h2>
+            {!mine && <ReviewForm key={myReview?.id ?? "new"} slug={boutique.slug} existing={myReview} />}
             {reviews.length > 0 ? (
               <ul className="mt-4 space-y-3">
                 {reviews.map((review) => (
@@ -270,7 +290,16 @@ function BoutiqueView({ boutique }) {
 }
 
 export default function MarketplaceBoutique() {
+  const { t } = useTranslation();
   const { slug } = useParams();
+  const catalog = useMarketplaceCatalog();
+  if (catalog.status !== "ready") {
+    return (
+      <Page title={t("marketplace.nav.discover")}>
+        <CatalogStatus catalog={catalog} />
+      </Page>
+    );
+  }
   const boutique = boutiqueOf(slug);
   return boutique ? <BoutiqueView key={boutique.slug} boutique={boutique} /> : <NotFound />;
 }
