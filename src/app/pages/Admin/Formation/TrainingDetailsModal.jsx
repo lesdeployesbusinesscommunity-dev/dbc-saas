@@ -587,6 +587,8 @@ export function TrainingDetailsModal({
   onRemoveDocument,
   onSaveQuiz,
   onRemoveQuiz,
+  onEdit,
+  onDelete,
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language?.startsWith("fr") ? "fr-FR" : "en-US";
@@ -673,14 +675,36 @@ export function TrainingDetailsModal({
                 </div>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t("admin.formation.modal.close")}
-              className="flex size-8 shrink-0 items-center justify-center rounded-full text-gray-400 hover:bg-white hover:text-gray-700"
-            >
-              <XMarkIcon aria-hidden="true" className="size-5" />
-            </button>
+            <div className="flex shrink-0 items-center gap-1">
+              {onEdit && (
+                <button
+                  type="button"
+                  onClick={onEdit}
+                  className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-[#52A2DF]/10 hover:text-[#52A2DF]"
+                >
+                  <PencilSquareIcon aria-hidden="true" className="size-4" />
+                  <span className="hidden sm:inline">{t("admin.formation.actions.edit")}</span>
+                </button>
+              )}
+              {onDelete && (
+                <button
+                  type="button"
+                  onClick={onDelete}
+                  className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-red-50 hover:text-red-600"
+                >
+                  <TrashIcon aria-hidden="true" className="size-4" />
+                  <span className="hidden sm:inline">{t("admin.formation.actions.delete")}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={t("admin.formation.modal.close")}
+                className="flex size-8 shrink-0 items-center justify-center rounded-full text-gray-400 hover:bg-white hover:text-gray-700"
+              >
+                <XMarkIcon aria-hidden="true" className="size-5" />
+              </button>
+            </div>
           </div>
 
           <div className="max-h-[70vh] overflow-y-auto p-6">

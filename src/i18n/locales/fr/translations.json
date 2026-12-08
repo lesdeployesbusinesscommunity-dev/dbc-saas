@@ -1321,6 +1321,26 @@
         "saving": "Enregistrement…"
       },
       "addButton": "Ajouter une formation",
+      "actions": {
+        "edit": "Modifier",
+        "delete": "Supprimer",
+        "editTitle": "Modifier « {{name}} »",
+        "deleteTitle": "Supprimer « {{name}} »",
+        "saved": "La formation « {{name}} » a été enregistrée.",
+        "created": "La formation « {{name}} » a été créée. Ouvre-la pour ajouter les vidéos, les PDF et les quiz.",
+        "deleted": "La formation « {{name}} » a été supprimée.",
+        "editHeading": "Modifier la formation",
+        "save": "Enregistrer les modifications",
+        "keepPoster": "Laisse vide pour garder l'image actuelle.",
+        "chapterContentKept": "Les vidéos, PDF et quiz déjà ajoutés à ce chapitre sont conservés.",
+        "confirmDeleteHeading": "Supprimer cette formation ?",
+        "confirmDeleteText": "« {{name}} » sera supprimée définitivement, avec tout son contenu : {{videos}} vidéo(s), {{documents}} PDF et {{quizzes}} quiz. Cette action ne peut pas être annulée.",
+        "confirmDeleteMembers": "Les membres qui la suivaient n'y auront plus accès ; les certificats et Coins déjà obtenus leur restent acquis.",
+        "confirmDeleteButton": "Oui, supprimer définitivement",
+        "deleting": "Suppression…",
+        "incomplete": "À compléter",
+        "incompleteHint": "Aucune vidéo pour l'instant : clique sur la carte pour en ajouter."
+      },
       "quizEditor": {
         "prerequisiteHeading": "Quiz de pré-requis",
         "validationHeading": "Quiz de validation",

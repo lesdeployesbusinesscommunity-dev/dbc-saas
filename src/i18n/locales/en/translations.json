@@ -1321,6 +1321,26 @@
         "saving": "Saving…"
       },
       "addButton": "Add a training",
+      "actions": {
+        "edit": "Edit",
+        "delete": "Delete",
+        "editTitle": "Edit “{{name}}”",
+        "deleteTitle": "Delete “{{name}}”",
+        "saved": "The training “{{name}}” has been saved.",
+        "created": "The training “{{name}}” has been created. Open it to add videos, PDFs and quizzes.",
+        "deleted": "The training “{{name}}” has been deleted.",
+        "editHeading": "Edit the training",
+        "save": "Save changes",
+        "keepPoster": "Leave empty to keep the current image.",
+        "chapterContentKept": "Videos, PDFs and quizzes already added to this chapter are kept.",
+        "confirmDeleteHeading": "Delete this training?",
+        "confirmDeleteText": "“{{name}}” will be permanently deleted along with all its content: {{videos}} video(s), {{documents}} PDF(s) and {{quizzes}} quiz(zes). This cannot be undone.",
+        "confirmDeleteMembers": "Members following it will lose access; certificates and Coins already earned are kept.",
+        "confirmDeleteButton": "Yes, delete permanently",
+        "deleting": "Deleting…",
+        "incomplete": "To complete",
+        "incompleteHint": "No video yet: click the card to add some."
+      },
       "quizEditor": {
         "prerequisiteHeading": "Prerequisite quiz",
         "validationHeading": "Validation quiz",

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { ArrowPathIcon, ExclamationCircleIcon, PlusIcon } from "@heroicons/react/24/solid";
+import { ArrowPathIcon, CheckCircleIcon, ExclamationCircleIcon, PlusIcon, XMarkIcon } from "@heroicons/react/24/solid";
 
 // Local Imports
 import { Page } from "components/shared/Page";
@@ -13,7 +13,8 @@ import { LevelFilter } from "./LevelFilter";
 import { TrainingCard } from "./TrainingCard";
 import { TrainingDetailsModal } from "./TrainingDetailsModal";
 import { AddTrainingModal } from "./AddTrainingModal";
-import { creerFormation, listerFormationsAdmin, modifierFormation } from "api/formations";
+import { ConfirmDeleteTrainingModal } from "./ConfirmDeleteTrainingModal";
+import { creerFormation, listerFormationsAdmin, modifierFormation, supprimerFormation } from "api/formations";
 import { groupByLevel, trainingFromApi, trainingToApi } from "./trainingsApi";
 import { normalizeSearchText } from "../searchUtils";
 
@@ -71,6 +72,37 @@ export default function Formation() {
   // handleAddVideo) sans avoir à la refermer/rouvrir.
   const [viewing, setViewing] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  // Formation en cours de modification / à supprimer : { trainingId, levelKey } | null.
+  const [editing, setEditing] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+  // Message de réussite affiché quelques secondes en haut de la page.
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = setTimeout(() => setNotice(""), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const findTraining = (target) =>
+    target
+      ? ((trainingsByLevel[target.levelKey] ?? []).find((candidate) => candidate.id === target.trainingId) ?? null)
+      : null;
+  const editingTraining = findTraining(editing);
+  const deletingTraining = findTraining(deleting);
+
+  // Les boutons "Modifier" / "Supprimer" de la fiche détaillée referment
+  // d'abord la fiche : une seule fenêtre ouverte à la fois.
+  const openEdit = (target) => {
+    setViewing(null);
+    setSaveError("");
+    setEditing(target);
+  };
+  const openDelete = (target) => {
+    setViewing(null);
+    setSaveError("");
+    setDeleting(target);
+  };
 
   // Arrivée depuis le carrousel "Formations" du Dashboard (voir
   // Dashboard/RightPanel/TrainingsCarousel.jsx) : la carte cliquée passe
@@ -149,8 +181,61 @@ export default function Formation() {
         [saved.levelKey]: [...(prev[saved.levelKey] ?? []), saved.training],
       }));
       setShowAddModal(false);
+      setNotice(t("admin.formation.actions.created", { name: saved.training.name }));
     } catch (error) {
       setSaveError(error.detail ?? t(error.message ?? "api.errors.server"));
+    }
+  };
+
+  // Enregistre la fiche modifiée (PUT /formations/:id). Le niveau peut avoir
+  // changé : la formation passe alors d'une liste à l'autre.
+  const handleEditTraining = async (newLevelKey, payload) => {
+    if (!editing) return;
+    const { trainingId, levelKey: oldLevelKey } = editing;
+    setSaveError("");
+    try {
+      const saved = trainingFromApi(await modifierFormation(trainingId, trainingToApi(newLevelKey, payload)));
+      setTrainingsByLevel((prev) => {
+        const withoutOld = (prev[oldLevelKey] ?? []).filter((training) => training.id !== trainingId);
+        if (saved.levelKey === oldLevelKey) {
+          return {
+            ...prev,
+            [oldLevelKey]: (prev[oldLevelKey] ?? []).map((training) =>
+              training.id === trainingId ? saved.training : training,
+            ),
+          };
+        }
+        return {
+          ...prev,
+          [oldLevelKey]: withoutOld,
+          [saved.levelKey]: [...(prev[saved.levelKey] ?? []), saved.training],
+        };
+      });
+      setEditing(null);
+      setNotice(t("admin.formation.actions.saved", { name: saved.training.name }));
+    } catch (error) {
+      setSaveError(error.detail ?? t(error.message ?? "api.errors.server"));
+    }
+  };
+
+  // Supprime définitivement la formation (DELETE /formations/:id), après
+  // confirmation (voir ConfirmDeleteTrainingModal.jsx).
+  const handleDeleteTraining = async () => {
+    if (!deleting) return;
+    const { trainingId, levelKey } = deleting;
+    const name = deletingTraining?.name ?? "";
+    setSaveError("");
+    try {
+      await supprimerFormation(trainingId);
+      setTrainingsByLevel((prev) => ({
+        ...prev,
+        [levelKey]: (prev[levelKey] ?? []).filter((training) => training.id !== trainingId),
+      }));
+      setNotice(t("admin.formation.actions.deleted", { name }));
+    } catch (error) {
+      setSaveError(error.detail ?? t(error.message ?? "api.errors.server"));
+    } finally {
+      setDeleting(null);
     }
   };
 
@@ -302,6 +387,21 @@ export default function Formation() {
           </button>
         </div>
 
+        {notice && (
+          <p role="status" className="mt-4 flex items-center gap-2 rounded-lg bg-green-50 px-4 py-3 text-sm font-medium text-green-700">
+            <CheckCircleIcon aria-hidden="true" className="size-4 shrink-0" />
+            <span className="flex-1">{notice}</span>
+            <button
+              type="button"
+              onClick={() => setNotice("")}
+              aria-label={t("admin.formation.modal.close")}
+              className="rounded-full p-1 text-green-700/70 hover:bg-green-100 hover:text-green-800"
+            >
+              <XMarkIcon aria-hidden="true" className="size-4" />
+            </button>
+          </p>
+        )}
+
         {saveError && (
           <p role="alert" className="mt-4 flex items-center gap-2 rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
             <ExclamationCircleIcon aria-hidden="true" className="size-4 shrink-0" />
@@ -332,6 +432,8 @@ export default function Formation() {
                 training={training}
                 level={level}
                 onClick={() => setViewing({ trainingId: training.id, levelKey: level.key })}
+                onEdit={() => openEdit({ trainingId: training.id, levelKey: level.key })}
+                onDelete={() => openDelete({ trainingId: training.id, levelKey: level.key })}
               />
             ))}
           </div>
@@ -364,13 +466,31 @@ export default function Formation() {
         onRemoveQuiz={(chapterIndex, quizId) =>
           handleRemoveQuiz(viewing.levelKey, viewing.trainingId, chapterIndex, quizId)
         }
+        onEdit={() => viewing && openEdit(viewing)}
+        onDelete={() => viewing && openDelete(viewing)}
       />
 
       <AddTrainingModal
         open={showAddModal}
         defaultLevel={activeKey !== "all" ? activeKey : undefined}
+        error={showAddModal ? saveError : ""}
         onClose={() => setShowAddModal(false)}
         onSubmit={handleAddTraining}
+      />
+
+      <AddTrainingModal
+        open={!!editingTraining}
+        training={editingTraining}
+        trainingLevel={editing?.levelKey}
+        error={editing ? saveError : ""}
+        onClose={() => setEditing(null)}
+        onSubmit={handleEditTraining}
+      />
+
+      <ConfirmDeleteTrainingModal
+        training={deletingTraining}
+        onClose={() => setDeleting(null)}
+        onConfirm={handleDeleteTraining}
       />
     </Page>
   );

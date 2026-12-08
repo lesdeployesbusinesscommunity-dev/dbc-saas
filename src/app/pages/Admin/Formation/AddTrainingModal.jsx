@@ -35,6 +35,53 @@ function formatDuration(value, unit, t) {
   return `${count} ${t(`admin.formation.modal.durationUnits.${unit}`, { count })}`;
 }
 
+// Inverse de formatDuration : "4 semaines" -> { value: "4", unit: "semaines" }.
+// Une durée saisie autrement (texte libre d'une ancienne version) garde au
+// moins son nombre, avec l'unité "semaines" par défaut.
+function parseDuration(duration, t) {
+  const match = String(duration ?? "").trim().match(/^(\d+)\s*(.*)$/);
+  if (!match) return { value: "", unit: "semaines" };
+  const [, value, label] = match;
+  const unit =
+    DURATION_UNITS.find((candidate) =>
+      [1, 2].some(
+        (count) =>
+          t(`admin.formation.modal.durationUnits.${candidate}`, { count }).toLowerCase() ===
+          label.toLowerCase(),
+      ),
+    ) ?? "semaines";
+  return { value, unit };
+}
+
+const nonEmptyList = (list) => (list && list.length > 0 ? [...list] : [""]);
+
+// Formulaire pré-rempli à partir d'une formation existante (mode
+// "Modifier"). Chaque chapitre garde une référence à son contenu d'origine
+// ("source" : id, vidéos, PDF, quiz) pour ne rien perdre à l'enregistrement.
+function formFromTraining(training, t) {
+  const { value, unit } = parseDuration(training.duration, t);
+  return {
+    name: training.name ?? "",
+    trainer: training.trainer ?? "",
+    durationValue: value,
+    durationUnit: unit,
+    startDate: (training.startDate ?? "").slice(0, 10),
+    posterPreview: training.poster ?? "",
+    globalObjectives: nonEmptyList(training.objectives?.global),
+    chapters: (training.objectives?.chapters ?? []).length
+      ? training.objectives.chapters.map((chapter) => ({
+          title: chapter.title ?? "",
+          objectives: nonEmptyList(chapter.objectives),
+          source: chapter,
+        }))
+      : [EMPTY_CHAPTER()],
+    outcomes: nonEmptyList(training.objectives?.outcomes),
+  };
+}
+
+const chapterContentCount = (chapter) =>
+  (chapter?.videos?.length ?? 0) + (chapter?.documents?.length ?? 0) + (chapter?.quizzes?.length ?? 0);
+
 // Une "objectif" = une ligne de texte parmi d'autres, qu'on peut ajouter
 // ou retirer librement — réutilisé pour les objectifs globaux, les
 // objectifs d'un chapitre, et "le membre sera capable de".
@@ -90,18 +137,29 @@ function DynamicListField({ label, items, onChange, placeholder, addLabel, t }) 
 // au clic sur la carte (voir TrainingDetailsModal.jsx) — objectifs
 // globaux, un nombre libre de chapitres (chacun avec son titre et ses
 // propres objectifs), et ce que le membre saura faire à l'issue de la
-// formation. Rien n'est envoyé au backend pour l'instant : "onSubmit" ne
-// fait que mettre à jour l'état local de la page (voir Formation/index.jsx).
-export function AddTrainingModal({ open, defaultLevel, onClose, onSubmit }) {
+// formation. "onSubmit" enregistre sur le serveur (voir Formation/index.jsx).
+//
+// Le même formulaire sert à MODIFIER une formation : avec "training" (et
+// "trainingLevel"), il s'ouvre pré-rempli, et l'enregistrement conserve
+// tout ce qui ne s'édite pas ici (vidéos, PDF et quiz des chapitres, PDF du
+// cours, quiz de pré-requis). Sans nouvelle image, l'affiche actuelle reste.
+export function AddTrainingModal({ open, defaultLevel, training, trainingLevel, error, onClose, onSubmit }) {
   const { t } = useTranslation();
+  const isEdit = !!training;
   const [form, setForm] = useState(EMPTY_FORM);
   const [level, setLevel] = useState(defaultLevel ?? levels[0].key);
 
   useEffect(() => {
     if (!open) return;
-    setForm(EMPTY_FORM());
-    setLevel(defaultLevel ?? levels[0].key);
-  }, [open, defaultLevel]);
+    if (training) {
+      setForm(formFromTraining(training, t));
+      setLevel(trainingLevel ?? defaultLevel ?? levels[0].key);
+    } else {
+      setForm(EMPTY_FORM());
+      setLevel(defaultLevel ?? levels[0].key);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, defaultLevel, training?.id]);
 
   const updateField = (field) => (event) =>
     setForm((prev) => ({ ...prev, [field]: event.target.value }));
@@ -110,7 +168,8 @@ export function AddTrainingModal({ open, defaultLevel, onClose, onSubmit }) {
     const file = event.target.files?.[0];
     if (!file) return;
     setForm((prev) => {
-      if (prev.posterPreview) URL.revokeObjectURL(prev.posterPreview);
+      // Seuls les aperçus locaux (blob:) se libèrent, pas l'URL de l'affiche actuelle.
+      if (prev.posterPreview?.startsWith("blob:")) URL.revokeObjectURL(prev.posterPreview);
       return { ...prev, posterPreview: URL.createObjectURL(file), posterFile: file };
     });
   };
@@ -147,7 +206,7 @@ export function AddTrainingModal({ open, defaultLevel, onClose, onSubmit }) {
 
     setSubmitting(true);
     setUploadError("");
-    let poster = "/former.jpg";
+    let poster = isEdit ? training.poster : "/former.jpg";
     if (form.posterFile) {
       try {
         poster = (await televerserFichier(form.posterFile)).url;
@@ -158,27 +217,37 @@ export function AddTrainingModal({ open, defaultLevel, onClose, onSubmit }) {
       }
     }
 
-    await onSubmit(level, {
-      name: form.name.trim(),
-      trainer: form.trainer.trim(),
-      duration: formatDuration(form.durationValue, form.durationUnit, t),
-      startDate: form.startDate,
-      poster,
-      progress: 0,
-      objectives: {
-        global: cleanList(form.globalObjectives),
-        chapters: form.chapters
-          .map((chapter) => ({
-            title: chapter.title.trim(),
-            objectives: cleanList(chapter.objectives),
-          }))
-          .filter((chapter) => chapter.title || chapter.objectives.length > 0)
-          // Un chapitre sans titre en reçoit un : le serveur en exige un.
-          .map((chapter, index) => ({ ...chapter, title: chapter.title || `Chapitre ${index + 1}` })),
-        outcomes: cleanList(form.outcomes),
-      },
-    });
-    setSubmitting(false);
+    const chapters = form.chapters
+      .map((chapter) => ({
+        // Contenu déjà ajouté (vidéos, PDF, quiz) et id du chapitre d'origine.
+        ...(chapter.source ?? {}),
+        title: chapter.title.trim(),
+        objectives: cleanList(chapter.objectives),
+      }))
+      // Un chapitre vide est ignoré, sauf s'il contient déjà des vidéos, PDF ou quiz.
+      .filter((chapter) => chapter.title || chapter.objectives.length > 0 || chapterContentCount(chapter) > 0)
+      // Un chapitre sans titre en reçoit un : le serveur en exige un.
+      .map((chapter, index) => ({ ...chapter, title: chapter.title || `Chapitre ${index + 1}` }));
+
+    try {
+      await onSubmit(level, {
+        // En modification : on part de la formation existante (PDF du cours,
+        // quiz de pré-requis, domaine, Coins...) et on remplace la fiche.
+        ...(isEdit ? training : { progress: 0 }),
+        name: form.name.trim(),
+        trainer: form.trainer.trim(),
+        duration: formatDuration(form.durationValue, form.durationUnit, t),
+        startDate: form.startDate,
+        poster,
+        objectives: {
+          global: cleanList(form.globalObjectives),
+          chapters,
+          outcomes: cleanList(form.outcomes),
+        },
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -189,7 +258,7 @@ export function AddTrainingModal({ open, defaultLevel, onClose, onSubmit }) {
         <DialogPanel className="my-auto w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-xl">
           <div className="flex items-center justify-between border-b border-gray-100 p-6">
             <DialogTitle className="text-base font-bold text-gray-900">
-              {t("admin.formation.modal.addTitle")}
+              {t(isEdit ? "admin.formation.actions.editHeading" : "admin.formation.modal.addTitle")}
             </DialogTitle>
             <button
               type="button"
@@ -305,7 +374,7 @@ export function AddTrainingModal({ open, defaultLevel, onClose, onSubmit }) {
                   />
                 </div>
                 <p className="mt-1.5 text-[11px] text-gray-400">
-                  {t("admin.formation.modal.imageHint")}
+                  {t(isEdit ? "admin.formation.actions.keepPoster" : "admin.formation.modal.imageHint")}
                 </p>
               </div>
 
@@ -356,6 +425,11 @@ export function AddTrainingModal({ open, defaultLevel, onClose, onSubmit }) {
                           t={t}
                         />
                       </div>
+                      {chapterContentCount(chapter.source) > 0 && (
+                        <p className="mt-2 text-[11px] text-gray-400">
+                          {t("admin.formation.actions.chapterContentKept")}
+                        </p>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -382,7 +456,11 @@ export function AddTrainingModal({ open, defaultLevel, onClose, onSubmit }) {
             </div>
 
             <div className="flex items-center justify-end gap-3 border-t border-gray-100 p-6">
-              {uploadError && <p className="mr-auto text-xs font-semibold text-red-600">{uploadError}</p>}
+              {(uploadError || error) && (
+                <p role="alert" className="mr-auto text-xs font-semibold text-red-600">
+                  {uploadError || error}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={onClose}
@@ -395,7 +473,13 @@ export function AddTrainingModal({ open, defaultLevel, onClose, onSubmit }) {
                 disabled={submitting}
                 className="rounded-lg bg-[#EE7115] px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
               >
-                {t(submitting ? "admin.formation.modal.saving" : "admin.formation.modal.add")}
+                {t(
+                  submitting
+                    ? "admin.formation.modal.saving"
+                    : isEdit
+                      ? "admin.formation.actions.save"
+                      : "admin.formation.modal.add",
+                )}
               </button>
             </div>
           </form>
