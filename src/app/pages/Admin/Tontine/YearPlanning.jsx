@@ -1,14 +1,14 @@
 // Import Dependencies
 import dayjs from "dayjs";
 import clsx from "clsx";
-import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
-import { ArrowDownTrayIcon, CalendarDaysIcon, ChevronDownIcon } from "@heroicons/react/24/solid";
+import { useState } from "react";
+import { ArrowDownTrayIcon, CalendarDaysIcon } from "@heroicons/react/24/solid";
 
 // Local Imports
 import { LevelBadge } from "./LevelBadge";
 import { useTontineFormat } from "./format";
 import { shortName } from "./groupUtils";
-import { exportPlanning } from "./planningExport";
+import { ExportDialog } from "./ExportDialog";
 
 // ----------------------------------------------------------------------
 
@@ -29,7 +29,7 @@ const CELL_STYLES = {
 // démarré à des dates différentes, on lit d'un coup d'œil qui reçoit en même
 // temps dans quels groupes. Une case vide veut dire que le groupe n'a pas de
 // tour ce mois-là (pas encore démarré, ou cycle terminé).
-export function YearPlanning({ groups, onOpenGroup }) {
+export function YearPlanning({ groups, allGroups = groups, onOpenGroup }) {
   const { t, monthShort } = useTontineFormat();
   const firstMonth = dayjs().startOf("month").subtract(MONTHS_BEFORE, "month");
   const columns = Array.from({ length: MONTHS_SHOWN }, (_, i) => firstMonth.add(i, "month"));
@@ -44,7 +44,7 @@ export function YearPlanning({ groups, onOpenGroup }) {
           </h2>
           <p className="mt-1 text-xs text-gray-500">{t("admin.tontine.planning.hint")}</p>
         </div>
-        <ExportMenu groups={groups} />
+        <ExportMenu groups={groups} allGroups={allGroups} />
       </div>
 
       {groups.length === 0 ? (
@@ -139,42 +139,26 @@ export function YearPlanning({ groups, onOpenGroup }) {
   );
 }
 
-// Bouton "Exporter" : deux présentations du planning en CSV, sur les groupes
-// affichés (niveau et recherche déjà appliqués). Sans groupe, rien à exporter.
-function ExportMenu({ groups }) {
-  const { t, month } = useTontineFormat();
-  const empty = groups.length === 0;
+// Bouton "Exporter" : ouvre la fenêtre où l'administration choisit les groupes
+// (un seul, deux, un niveau, tous), la présentation et le format. Par défaut, les
+// groupes cochés sont ceux affichés à l'écran (niveau et recherche appliqués).
+function ExportMenu({ groups, allGroups }) {
+  const { t } = useTontineFormat();
+  const [open, setOpen] = useState(false);
+  const empty = allGroups.length === 0;
 
   return (
-    <Menu as="div" className="shrink-0">
-      <MenuButton
+    <>
+      <button
+        type="button"
         disabled={empty}
-        className="inline-flex items-center gap-2 rounded-lg bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 shadow-sm ring-1 ring-black/10 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+        onClick={() => setOpen(true)}
+        className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-white px-3.5 py-2 text-sm font-semibold text-gray-700 shadow-sm ring-1 ring-black/10 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
       >
         <ArrowDownTrayIcon aria-hidden="true" className="size-4 text-[#EE7115]" />
         {t("admin.tontine.export.open")}
-        <ChevronDownIcon aria-hidden="true" className="size-4 text-gray-400" />
-      </MenuButton>
-      <MenuItems
-        anchor={{ to: "bottom end", gap: 6 }}
-        className="z-30 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl bg-white py-1 text-left shadow-lg ring-1 ring-black/5 focus:outline-none"
-      >
-        <p className="px-4 pb-1 pt-2 text-[11px] font-semibold text-gray-400">
-          {t("admin.tontine.export.scope", { count: groups.length })}
-        </p>
-        {["list", "grid"].map((kind) => (
-          <MenuItem key={kind}>
-            <button
-              type="button"
-              onClick={() => exportPlanning(kind, { groups, t, month })}
-              className="block w-full px-4 py-2.5 text-left data-[focus]:bg-gray-50"
-            >
-              <span className="block text-sm font-semibold text-gray-900">{t(`admin.tontine.export.${kind}`)}</span>
-              <span className="mt-0.5 block text-xs text-gray-500">{t(`admin.tontine.export.${kind}Hint`)}</span>
-            </button>
-          </MenuItem>
-        ))}
-      </MenuItems>
-    </Menu>
+      </button>
+      <ExportDialog open={open} onClose={() => setOpen(false)} groups={allGroups} initialIds={groups.map((group) => group.id)} />
+    </>
   );
 }

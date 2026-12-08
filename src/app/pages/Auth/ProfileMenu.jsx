@@ -5,6 +5,7 @@ import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import {
   ArrowRightOnRectangleIcon,
   ArrowsRightLeftIcon,
+  BuildingStorefrontIcon,
   ChevronDownIcon,
   Cog6ToothIcon,
 } from "@heroicons/react/24/solid";
@@ -13,6 +14,7 @@ import clsx from "clsx";
 
 // Local Imports
 import { Avatar } from "app/pages/Admin/components/Avatar";
+import { MarketplaceWordmark } from "app/pages/Marketplace/MarketplaceWordmark";
 import { LogoutConfirmDialog } from "./LogoutConfirmDialog";
 import { switchSessionRole } from "./session";
 
@@ -31,13 +33,17 @@ const itemClass = (active) =>
 //   admin) : un administrateur est d'abord un membre, donc il passe d'un
 //   espace à l'autre sans se reconnecter (voir switchSessionRole). Côté
 //   membre, l'entrée n'apparaît que si le compte a ce droit ("canSwitch") ;
+// - "DBC Marketplace" (côté membre, quand "marketplaceTo" est donné) : l'entrée
+//   dans le mode Marketplace, un espace à part (voir Marketplace/
+//   MarketplaceLayout.jsx) ; l'écran d'arrivée se joue à chaque entrée ;
 // - "Se déconnecter", qui demande d'abord confirmation (voir
 //   LogoutConfirmDialog.jsx).
 //
 // "ns" : "membre" ou "admin" (textes sous "<ns>.profileMenu"). "switchTo" :
 // { role, to } de l'espace vers lequel basculer, ou null pour ne pas
-// proposer le changement.
-export function ProfileMenu({ ns, name, subtitle, detail, photo, settingsTo, switchTo = null }) {
+// proposer le changement. "marketplaceTo" : l'adresse du mode Marketplace, ou
+// absent pour ne pas proposer l'entrée.
+export function ProfileMenu({ ns, name, subtitle, detail, photo, settingsTo, switchTo = null, marketplaceTo = null }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [confirmingLogout, setConfirmingLogout] = useState(false);
@@ -87,6 +93,22 @@ export function ProfileMenu({ ns, name, subtitle, detail, photo, settingsTo, swi
               </Link>
             )}
           </MenuItem>
+
+          {marketplaceTo && (
+            <MenuItem>
+              {({ focus }) => (
+                <Link to={marketplaceTo} state={{ marketplaceIntro: true }} className={itemClass(focus)}>
+                  <BuildingStorefrontIcon aria-hidden="true" className="size-5 shrink-0 text-[#EE7115]" />
+                  <span className="min-w-0">
+                    <MarketplaceWordmark size="sm" />
+                    <span className="mt-0.5 block text-xs font-normal text-gray-400">
+                      {t(`${ns}.profileMenu.marketplaceHint`)}
+                    </span>
+                  </span>
+                </Link>
+              )}
+            </MenuItem>
+          )}
 
           {switchTo && (
             <MenuItem>

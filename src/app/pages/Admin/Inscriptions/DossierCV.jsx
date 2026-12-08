@@ -38,7 +38,7 @@ import { STATUS_STYLE } from "./statusStyle";
 
 // ----------------------------------------------------------------------
 
-function CvSection({ title, children }) {
+export function CvSection({ title, children }) {
   return (
     <section>
       <h3 className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.18em] text-[#EE7115]">
@@ -163,7 +163,14 @@ function Timeline({ registration }) {
 // renseigné à l'inscription. Les actions de l'administration sont en bas :
 // attribuer à un leader pour l'entretien, refuser, ou — une fois
 // l'entretien concluant — ajouter le membre (voir Inscriptions/index.jsx).
-export function DossierCV({ registration, onClose, onAssign, onAdd, onRefuse }) {
+// "registration.direct" : membre créé sans passer par une demande (fiche reconstruite
+// par Membre/Leader/useMemberCvLookup.js) : pas d'entretien ni de justificatif à montrer.
+// "extraSections" : rubriques ajoutées en bas du CV par l'appelant (le leader y ajoute
+// l'évolution des cotisations et les formations, voir Membre/Leader/MemberCvSections.jsx).
+// "readOnly" : aucune action (attribuer, refuser, ajouter). "hideCni" : le leader d'antenne ouvre le même CV (voir
+// Membre/Leader/MemberCvDialog.jsx) mais, comme dans le dossier d'entretien,
+// le numéro de pièce d'identité reste réservé à l'administration.
+export function DossierCV({ registration, onClose, onAssign, onAdd, onRefuse, hideCni = false, readOnly = false, extraSections = null }) {
   const { t } = useTranslation();
   const { fullDate } = useMembersFormat();
   const snapshot = useMembersStore();
@@ -183,7 +190,7 @@ export function DossierCV({ registration, onClose, onAssign, onAdd, onRefuse }) 
   const age = ageOf(registration.dateNaissance);
   const level = levels.find((item) => item.key === registration.tontine);
   const { status, assignment } = registration;
-  const open = status === "nouvelle" || status === "entretien";
+  const open = !readOnly && (status === "nouvelle" || status === "entretien");
   const stage = interviewStage(registration);
   const deadline = deadlineState(assignment);
   const canAdd = stage === "done";
@@ -231,9 +238,13 @@ export function DossierCV({ registration, onClose, onAssign, onAdd, onRefuse }) 
                 </SideRow>
               </ul>
 
-              <p className="mt-7 text-xs text-gray-500">
-                {t("admin.inscriptions.cv.receivedOn", { date: fullDate(registration.createdAt) })}
-              </p>
+              {registration.createdAt && (
+                <p className="mt-7 text-xs text-gray-500">
+                  {t(registration.direct ? "admin.inscriptions.cv.memberSince" : "admin.inscriptions.cv.receivedOn", {
+                    date: fullDate(registration.createdAt),
+                  })}
+                </p>
+              )}
             </aside>
 
             {/* Colonne droite : les rubriques du CV. */}
@@ -250,7 +261,11 @@ export function DossierCV({ registration, onClose, onAssign, onAdd, onRefuse }) 
                     )}
                   </Fact>
                   <Fact icon={IdentificationIcon} label={t("admin.inscriptions.cv.cni")}>
-                    {registration.cni}
+                    {hideCni ? (
+                      <span className="font-normal text-gray-500">{t("membre.leader.dossier.cniHidden")}</span>
+                    ) : (
+                      registration.cni
+                    )}
                   </Fact>
                   <Fact icon={GlobeAltIcon} label={t("admin.inscriptions.cv.country")}>
                     {registration.pays}
@@ -268,7 +283,7 @@ export function DossierCV({ registration, onClose, onAssign, onAdd, onRefuse }) 
                   </Fact>
                   <div className="mt-4">
                     <Fact icon={PaperClipIcon} label={t("registrationProof.label")}>
-                      <ProofLink proof={registration.justificatif} />
+                      {registration.direct ? "—" : <ProofLink proof={registration.justificatif} />}
                     </Fact>
                   </div>
                 </dl>
@@ -317,6 +332,12 @@ export function DossierCV({ registration, onClose, onAssign, onAdd, onRefuse }) 
               </CvSection>
 
               <CvSection title={t("admin.inscriptions.cv.interview")}>
+                {registration.direct ? (
+                  <p className="rounded-xl bg-gray-50 p-3 text-sm text-gray-600">
+                    {t("admin.inscriptions.cv.directNote")}
+                  </p>
+                ) : (
+                  <>
                 {assignment && (
                   <div className="mb-4 flex items-start gap-3 rounded-xl border border-[#52A2DF]/25 bg-blue-50/60 p-3.5">
                     <Avatar name={assignment.leaderName} src={assignment.photo} size="size-10" />
@@ -364,7 +385,10 @@ export function DossierCV({ registration, onClose, onAssign, onAdd, onRefuse }) 
                     {t("admin.inscriptions.card.memberCreated", { matricule: registration.matricule })}
                   </p>
                 )}
+                  </>
+                )}
               </CvSection>
+              {extraSections}
             </div>
           </div>
 
@@ -397,7 +421,8 @@ export function DossierCV({ registration, onClose, onAssign, onAdd, onRefuse }) 
                   : t("admin.inscriptions.card.assign")}
               </button>
             )}
-            {status === "entretien" &&
+            {!readOnly &&
+              status === "entretien" &&
               (canAdd ? (
                 <button
                   type="button"

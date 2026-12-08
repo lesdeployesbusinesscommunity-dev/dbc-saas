@@ -106,7 +106,31 @@
         "level": "Level 5 to 8 recommended",
         "description": "A professional established abroad who wants to invest."
       },
-      "widgetPrompt": "Ready to take action?"
+      "widgetPrompt": "Ready to take action?",
+      "rolesTitle": "Roles in the community",
+      "rolesSubtitle": "Everyone has their place and responsibilities",
+      "roles": {
+        "visitor": {
+          "title": "Visitor",
+          "description": "Discovers the DBC and its levels, no account needed."
+        },
+        "member": {
+          "title": "Member",
+          "description": "Contributes, trains, grows their network and earns DBC Coins."
+        },
+        "mentor": {
+          "title": "Mentor-sponsor",
+          "description": "Experienced member who guides and sponsors new members."
+        },
+        "leader": {
+          "title": "Branch leader",
+          "description": "Runs a local branch and supports its members."
+        },
+        "admin": {
+          "title": "Administrator",
+          "description": "Keeps the platform and the community running smoothly."
+        }
+      }
     },
     "footer": {
       "tagline": "Equip · Connect · Finance African entrepreneurs to build lasting wealth.",
@@ -117,7 +141,127 @@
       "copyright": "Les Déployés Business Community. All rights reserved.",
       "disclaimer": "The potential income shown on this site (simulator, level comparison table) is an estimate for illustration only and is not a guarantee of earnings. Results depend on each member's own engagement and activity."
     },
-    "joinButton": "Join the DBC"
+    "joinButton": "Join the DBC",
+    "tontine": {
+      "title": "How the tontine works",
+      "subtitle": "The principle of mutual help, with clear rules and transparent tracking",
+      "stepLabel": "Step {{n}}",
+      "steps": {
+        "contribute": {
+          "title": "Everyone contributes",
+          "description": "Each member of the group pays their contribution every month, at the level they chose."
+        },
+        "pool": {
+          "title": "The pot fills up",
+          "description": "The month's contributions are gathered in a shared pot that is tracked and secured."
+        },
+        "receive": {
+          "title": "Everyone receives in turn",
+          "description": "Each month, some members receive the pot following an order known to all."
+        },
+        "cycle": {
+          "title": "The cycle closes",
+          "description": "After 12 months, every member of the group has received their pot."
+        }
+      },
+      "figures": {
+        "members": {
+          "value": "36",
+          "label": "members per group"
+        },
+        "months": {
+          "value": "12",
+          "label": "months per cycle"
+        },
+        "levels": {
+          "value": "8",
+          "label": "contribution levels"
+        }
+      },
+      "guaranteesTitle": "What protects members",
+      "guarantees": {
+        "rules": {
+          "title": "A signed rulebook",
+          "description": "Every member accepts the rules before starting."
+        },
+        "reserve": {
+          "title": "A reserve fund",
+          "description": "A small share of each contribution covers the unexpected."
+        },
+        "transparency": {
+          "title": "Transparent tracking",
+          "description": "Everyone can see where their group and their own journey stand."
+        }
+      },
+      "note": "The tontine is a mutual savings system, not an investment: no gain is guaranteed. The detailed rules are presented to members at sign-up."
+    },
+    "community": {
+      "title": "How the community works",
+      "subtitle": "Four pillars to move forward together",
+      "pillars": {
+        "finance": {
+          "title": "Finance",
+          "description": "Tontine Royale, investment circles and funding solutions between members."
+        },
+        "train": {
+          "title": "Train",
+          "description": "Business School, leadership, pitch and sales: learn at your own pace, on mobile."
+        },
+        "network": {
+          "title": "Network",
+          "description": "Peer circles, mentors, events and meetups so you no longer start up alone."
+        },
+        "invest": {
+          "title": "Invest",
+          "description": "Invest Club, joint projects and diaspora fund to make your money work."
+        }
+      },
+      "growthTitle": "Progress by levels",
+      "growthText": "Each member starts at the level that fits their situation, then moves up by contributing regularly, training and taking part. DBC Coins reward engagement."
+    },
+    "spaces": {
+      "title": "Inside the member area",
+      "subtitle": "What a member can do, and what stays reserved for administration",
+      "canTitle": "A member can",
+      "cannotTitle": "A member cannot",
+      "can": {
+        "track": "Follow their tontine: contributions, status and next due date",
+        "learn": "Train and earn DBC Coins",
+        "network": "Grow their network and talk with their community",
+        "inform": "Receive DBC announcements and notifications"
+      },
+      "cannot": {
+        "rules": "Change the rulebook or the tontine amounts",
+        "others": "See other members' personal or financial data",
+        "rank": "Change their payout rank without validation",
+        "admin": "Access the administration area"
+      },
+      "adminTitle": "And the administration?",
+      "adminText": "A team keeps things running: welcoming new members, organizing groups, following payments, community life and announcements. The details are reserved for members."
+    },
+    "governance": {
+      "title": "Governance",
+      "subtitle": "A clear organization, shared decisions",
+      "poles": {
+        "founder": {
+          "title": "Founding management",
+          "description": "Strategic vision and final arbitration."
+        },
+        "executive": {
+          "title": "Executive committee",
+          "description": "Five directors: operations, finance, training, digital marketing, diaspora."
+        },
+        "antennas": {
+          "title": "Branch leaders",
+          "description": "A leader and coordinator pair in each local or diaspora branch."
+        },
+        "legends": {
+          "title": "Council of Legends",
+          "description": "Level 8 members, consulted on major decisions."
+        }
+      },
+      "note": "Accounts are overseen by several people and regularly presented to members."
+    }
   },
   "simulateur": {
     "title": "DBC Income Simulator",
@@ -249,21 +393,58 @@
       "items": {
         "financer": {
           "title": "Finance",
-          "description": "Access financing mechanisms tailored to support projects."
+          "description": "Access financing mechanisms tailored to support projects.",
+          "programs": [
+            "Tontine Royale",
+            "DBC Invest Club",
+            "Business MLM",
+            "Crédit Solidaire",
+            "Micro-Equity",
+            "DBC Bank"
+          ]
         },
         "former": {
           "title": "Train",
-          "description": "Develop the skills and knowledge essential to running a successful business."
+          "description": "Develop the skills and knowledge essential to running a successful business.",
+          "programs": [
+            "Business School",
+            "Leadership Academy",
+            "Digital Master's",
+            "Pitch School",
+            "Sales Academy",
+            "DBC Challenge",
+            "Woman in Business"
+          ]
         },
         "reseauter": {
           "title": "Network",
-          "description": "Build connections within a community of entrepreneurs and grow your network."
+          "description": "Build connections within a community of entrepreneurs and grow your network.",
+          "programs": [
+            "Mastermind Circle",
+            "DBC Tour",
+            "DBC Summit",
+            "DBC Market Place",
+            "Mentor Connect",
+            "Speed Networking",
+            "Investor training"
+          ]
         },
         "investir": {
           "title": "Invest",
-          "description": "Take part in creating and developing new economic opportunities."
+          "description": "Take part in creating and developing new economic opportunities.",
+          "programs": [
+            "DBC Diaspo Fund",
+            "Export-Import Club",
+            "Joint-Ventures Projets",
+            "Communs Real Estate",
+            "Invest Back Home",
+            "DBC Consulting"
+          ]
         }
-      }
+      },
+      "hint": "See the programs",
+      "pillarLabel": "Pillar {{n}}",
+      "programsLabel": "Programs in this pillar"
     },
     "ecosystem": {
       "titleLead": "An",
@@ -1974,14 +2155,54 @@
           "month": "Month",
           "beneficiary": "Beneficiary",
           "city": "City",
-          "payout": "Payout (F)",
+          "payout": "Pot (FCFA)",
           "status": "Status"
         },
         "status": {
           "closed": "Closed",
           "current": "Current",
           "upcoming": "Upcoming"
-        }
+        },
+        "title": "Export the tables",
+        "close": "Close",
+        "intro": "Choose the groups to include: just one, two, all of a level, or all. They are gathered in a single document.",
+        "groupsTitle": "Groups to export",
+        "selectAll": "Select all",
+        "selectNone": "Clear all",
+        "noGroups": "No group to export.",
+        "selectedCount_one": "{{count}} group selected",
+        "selectedCount_other": "{{count}} groups selected",
+        "layoutTitle": "Layout",
+        "layouts": {
+          "perGroup": {
+            "title": "One table per group",
+            "hint": "Each group has its own table (rounds, months, recipients), one below the other."
+          },
+          "list": {
+            "title": "A single list",
+            "hint": "One row per recipient, all groups together."
+          },
+          "grid": {
+            "title": "Month-by-month grid",
+            "hint": "One group per row, one month per column."
+          }
+        },
+        "formatTitle": "Document format",
+        "formats": {
+          "doc": {
+            "title": "Word document (.doc)",
+            "hint": "A title per group, ready to print or save as PDF."
+          },
+          "csv": {
+            "title": "Excel (.csv)",
+            "hint": "Tables that open straight in Excel."
+          }
+        },
+        "cancel": "Cancel",
+        "submit": "Export",
+        "docTitle": "Tontine group tables",
+        "docMeta_one": "Issued {{date}} · {{count}} group",
+        "docMeta_other": "Issued {{date}} · {{count}} groups"
       },
       "reminders": {
         "sender": "DBC Team — Tontine",
@@ -2120,6 +2341,21 @@
           "assigned": "Chapter leader: {{name}} ({{branch}})",
           "showReport": "View the report",
           "hideReport": "Hide the report"
+        },
+        "journey": {
+          "overview": "The 5 reminder levels",
+          "start": "Due date passed",
+          "finish": "Formal procedure beyond D+30",
+          "critical": "Critical level",
+          "criticalHint": "The Reserve Fund steps in: this case needs close follow-up.",
+          "here_one": "{{count}} member at this level",
+          "here_other": "{{count}} members at this level",
+          "empty": "No member at this level right now.",
+          "next": "Without payment, moves to level {{level}} on D+{{day}}",
+          "actions": "Actions taken",
+          "title_one": "Reminder journey: {{count}} late member",
+          "title_other": "Reminder journey: {{count}} late members",
+          "hint": "Each late member sits on the level they have reached, with the actions already triggered or still to do."
         }
       },
       "openWave": {
@@ -2224,7 +2460,9 @@
         "reportPending": "The leader's report is awaited: “Add” unlocks if it is positive.",
         "reportUnreachable": "The leader could not reach the candidate. Another attempt is possible, or the file can be assigned to another leader.",
         "report": "Leader's report",
-        "sponsorDefault": "default sponsor"
+        "sponsorDefault": "default sponsor",
+        "memberSince": "Member since {{date}}",
+        "directNote": "This member was added directly by the administration: no registration interview or proof of activity on file."
       },
       "assign": {
         "title": "Assign to a leader",
@@ -2609,6 +2847,59 @@
         },
         "rankNone": "This month was assigned to you by the administration.",
         "noMonth": "The payout order is validated. Find your turn in the cycle below."
+      },
+      "rules": {
+        "title": "Rulebook: reminders when a payment is late",
+        "intro": "If a contribution is not paid by its due date, the tontine always follows the same 5 levels, in the same order. You know in advance what happens, and everyone is treated the same way.",
+        "level": "Level {{level}}",
+        "range": "D+{{from}} to D+{{to}}",
+        "rangeFrom": "beyond D+{{from}}",
+        "critical": "Critical level",
+        "stages": {
+          "1": {
+            "title": "Automatic reminder",
+            "body": "You get an SMS and a WhatsApp notification the day after the due date, then a reminder on D+3, with the deadline to avoid penalties."
+          },
+          "2": {
+            "title": "Financial Community Manager",
+            "body": "Your group's Community Manager contacts you to understand your situation and find a solution: grace period, partial payment or an amicable arrangement."
+          },
+          "3": {
+            "title": "Your sponsor-mentor",
+            "body": "Your sponsor-mentor is alerted. They step in as a moral guarantor and local mediator to help you catch up."
+          },
+          "4": {
+            "title": "Solidarity guarantee",
+            "body": "The other group members are informed and can cover your contribution together (for example 1/35 each in a group of 36). You then repay them, penalties included."
+          },
+          "5": {
+            "title": "Reserve Fund",
+            "body": "If the guarantee is not enough, the DBC Reserve Fund steps in so the cycle is not blocked. The debt is recorded in the audit trail and a repayment plan is drawn up with you."
+          }
+        },
+        "formalTitle": "Beyond D+{{from}}: formal procedure",
+        "formalBody": "The delay becomes a serious default: your rights are suspended and a mediation is opened. Better to talk about it earlier, at level 1 or 2.",
+        "penaltiesTitle": "Late payment penalties",
+        "penaltiesHint": "As a percentage of your monthly contribution.",
+        "bands": {
+          "short": {
+            "situation": "Short delay: first occurrence"
+          },
+          "medium": {
+            "situation": "Medium delay: settle urgently"
+          },
+          "long": {
+            "situation": "Long delay: risk for the group"
+          },
+          "severe": {
+            "situation": "Serious default: formal procedure"
+          },
+          "repeat": {
+            "situation": "Repeated delays: risky behaviour"
+          }
+        },
+        "repeat": "from the {{count}}th delay: temporary exclusion and Governance Committee notified",
+        "tip": "Trouble paying? Tell your Community Manager before the due date: an arrangement is always easier to find early."
       }
     },
     "mlm": {
@@ -3158,7 +3449,8 @@
         "text": "You are about to leave your member area. You can sign back in at any time.",
         "yes": "Yes, sign me out",
         "cancel": "Cancel"
-      }
+      },
+      "marketplaceHint": "Buy, sell, grow your network"
     },
     "leader": {
       "banner": "Leader of {{branch}}",
@@ -3420,6 +3712,9 @@
         "empty": {
           "title": "No member to show",
           "description": "The members of your branch will appear here, with the status of their contribution."
+        },
+        "cv": {
+          "open": "View CV"
         }
       },
       "guide": {
@@ -3710,6 +4005,29 @@
           "promise": "promised for {{date}}",
           "attempts_one": "{{count}} attempt",
           "attempts_other": "{{count}} attempts"
+        }
+      },
+      "cv": {
+        "contributions": "Contribution history",
+        "trainingsTitle": "Trainings",
+        "noGroup": "This member is not placed in a tontine group yet.",
+        "group": "Group {{letter}}",
+        "paid": "Paid",
+        "missed": "Missed",
+        "totalPaid": "Total paid",
+        "cagnotte": "Payout",
+        "received": "Payout month",
+        "state": {
+          "paid": "Paid",
+          "missed": "Missed",
+          "awaiting": "Awaiting",
+          "upcoming": "Upcoming"
+        },
+        "trainings": {
+          "completed": "Completed",
+          "inProgress": "In progress",
+          "todo": "To do",
+          "none": "None"
         }
       }
     },
@@ -4311,7 +4629,7 @@
     }
   },
   "guideJourney": {
-    "open": "Interactive guide",
+    "open": "Tontine guide",
     "route": "Guide route",
     "stepOf": "Step {{current}} of {{total}}",
     "admin": {
@@ -4948,7 +5266,26 @@
       "monthGroup_one": "{{count}} member receives the pot ({{amount}})",
       "monthGroup_other": "{{count}} members receive the pot ({{amount}} each)",
       "rankTitle": "Rank no. {{rank}} in the payout order",
-      "scoreOf": "{{name}}'s score out of 100"
+      "scoreOf": "{{name}}'s score out of 100",
+      "move": {
+        "button": "Move",
+        "title": "Change {{name}}'s position",
+        "close": "Close",
+        "current": "Current position: no. {{rank}} ({{month}}).",
+        "newPosition": "New position",
+        "option": "No. {{rank}} · {{month}}",
+        "here": "current",
+        "reason": "Reason (kept in the history)",
+        "reasonPlaceholder": "Why is this member changing place?",
+        "note": "The other members shift automatically. The sponsor-mentor and the Local Community Manager keep their places (second to last and last).",
+        "cancel": "Cancel",
+        "confirm": "Save the move",
+        "badge": "Placed by the administration (no. {{from}} → no. {{to}})",
+        "hint": "To change a member's position, click \"Move\" on their row: choose the new place, give the reason, the others shift accordingly.",
+        "historyTitle": "Moves decided by the administration",
+        "fromTo": "from no. {{from}} to no. {{to}}",
+        "reset": "Put back to the calculated place"
+      }
     },
     "publish": {
       "msgTitle": "Your rank in the tontine",
@@ -5139,6 +5476,294 @@
       "swapHint": "Two members of a wave agreed to swap their ranks. Once approved, the swap is final.",
       "swapEmpty": "No swap to approve.",
       "swapValidate": "Approve the swap"
+    }
+  },
+  "marketplace": {
+    "slogan": "Build a Business that sets you free!",
+    "soon": "Soon",
+    "back": "Back to my DBC space",
+    "navLabel": "DBC Marketplace navigation",
+    "intro": {
+      "aria": "Entering DBC Marketplace",
+      "eyebrow": "You are entering"
+    },
+    "topbar": {
+      "eyebrow": "Marketplace mode"
+    },
+    "nav": {
+      "home": "Home",
+      "upcoming": "Coming soon",
+      "discover": "Discover",
+      "purchases": "My purchases",
+      "shop": "My shop",
+      "offers": "My offers",
+      "network": "Network",
+      "guide": "Guide"
+    },
+    "home": {
+      "title": "DBC Marketplace",
+      "welcome": "Welcome, {{name}}",
+      "intro": "The community marketplace: here, members buy, sell, recommend one another and grow their businesses together. You are in a separate space; your DBC space is always one click away.",
+      "comingTitle": "What is coming in this mode",
+      "comingText": "Sections open one by one. Here is what you will be able to do.",
+      "doors": {
+        "buy": {
+          "title": "Buy",
+          "text": "Discover members' products and services, compare, order and follow your purchases."
+        },
+        "sell": {
+          "title": "Sell",
+          "text": "Open your shop, showcase your offers and receive orders from the whole community."
+        },
+        "recommend": {
+          "title": "Recommend",
+          "text": "Promote other members' offers and build partnerships between businesses."
+        },
+        "services": {
+          "title": "Services and training",
+          "text": "Offer your skills, your training and your services to those who need them."
+        }
+      },
+      "guideCta": "Understand the Marketplace",
+      "discoverCta": "Explore the shops"
+    },
+    "backShort": "My space",
+    "guide": {
+      "title": "How the Marketplace works",
+      "intro": "Everything you need to understand DBC Marketplace before you buy, sell or recommend.",
+      "soonNote": "Sections open soon: this guide presents how it will work.",
+      "essentialsTitle": "The essentials in three ideas",
+      "essentials": {
+        "account": {
+          "title": "One account",
+          "text": "You come in with your usual DBC account. No extra sign-up, no new password."
+        },
+        "roles": {
+          "title": "Two hats",
+          "text": "You are a buyer as soon as you enter. You also become a seller when you open your shop, and you switch between the two in one click."
+        },
+        "community": {
+          "title": "Among members",
+          "text": "Offers come from the DBC community: products, services, training and wholesale offers to grow everyone's business."
+        }
+      },
+      "pathsTitle": "Step by step, depending on what you want to do",
+      "pathsLabel": "Choose what you want to do",
+      "paths": {
+        "buy": {
+          "tab": "Buy",
+          "intro": "You are looking for a product, a service or a supplier in the community.",
+          "steps": {
+            "1": {
+              "title": "Browse the offers",
+              "text": "Search by keyword, by category or near you. Each offer has its detailed page and its seller."
+            },
+            "2": {
+              "title": "Contact or order",
+              "text": "Ask the seller a question, place an order, or request a quote for a wholesale purchase."
+            },
+            "3": {
+              "title": "Pay and track your order",
+              "text": "Your payment is protected and you follow your order's progress from \"My purchases\"."
+            },
+            "4": {
+              "title": "Confirm and leave a review",
+              "text": "Once your order is received, you confirm it and leave a review to help other members."
+            }
+          }
+        },
+        "sell": {
+          "tab": "Sell",
+          "intro": "You have a product, a service or training to offer to the community.",
+          "steps": {
+            "1": {
+              "title": "Open your shop",
+              "text": "Present your activity, your categories and your delivery area in a few minutes."
+            },
+            "2": {
+              "title": "Get your shop approved",
+              "text": "The DBC team checks your profile. Once approved, your shop gets the \"Verified DBC seller\" badge."
+            },
+            "3": {
+              "title": "Publish your offers",
+              "text": "Products, services, training or wholesale offers: a single shop can offer it all."
+            },
+            "4": {
+              "title": "Receive, deliver, get paid",
+              "text": "You receive orders, you deliver, and your payment is released once receipt is confirmed."
+            }
+          }
+        },
+        "recommend": {
+          "tab": "Recommend",
+          "intro": "You know good offers and want to spread the word around you.",
+          "steps": {
+            "1": {
+              "title": "Pick an offer",
+              "text": "Spot another member's offer you can recommend with confidence."
+            },
+            "2": {
+              "title": "Share it",
+              "text": "Introduce it to your network with your recommendation."
+            },
+            "3": {
+              "title": "A sale is made",
+              "text": "When someone buys thanks to your recommendation, it is recorded in your name."
+            },
+            "4": {
+              "title": "You get your share",
+              "text": "The seller has set in advance what they pay to those who recommend their offer."
+            }
+          }
+        }
+      },
+      "rulesTitle": "The trust rules",
+      "rulesIntro": "So that everyone can buy and sell with peace of mind, four principles frame the Marketplace.",
+      "rules": {
+        "verified": {
+          "title": "Verified sellers",
+          "text": "Every shop is approved by the DBC team before it appears in the Marketplace."
+        },
+        "reviews": {
+          "title": "Authentic reviews",
+          "text": "You can only rate an order you actually received, and never your own shop."
+        },
+        "payment": {
+          "title": "Protected payment",
+          "text": "Money is released to the seller only once the buyer confirms receipt."
+        },
+        "help": {
+          "title": "A problem? We help",
+          "text": "If there is a disagreement over an order, DBC administration steps in to find a fair solution."
+        }
+      },
+      "faqTitle": "Frequently asked questions",
+      "faq": {
+        "buyOnly": {
+          "q": "Do I need to open a shop to buy?",
+          "a": "No. Any member can buy as soon as the Marketplace opens. A shop is only for selling."
+        },
+        "both": {
+          "q": "Can I buy and sell with the same account?",
+          "a": "Yes. It is the same DBC account: you switch from buyer to seller whenever you like, without logging out."
+        },
+        "own": {
+          "q": "Can I buy my own offers?",
+          "a": "No. You can neither buy your own offers nor leave yourself a review."
+        },
+        "who": {
+          "q": "Who can sell?",
+          "a": "Any member can ask to open a shop. It is approved by the DBC team before it becomes visible."
+        },
+        "cost": {
+          "q": "Does it cost anything?",
+          "a": "The conditions, including any fees, will be announced when the buying and selling sections open."
+        },
+        "dbc": {
+          "q": "What happens to my usual DBC space?",
+          "a": "Nothing changes. Your tontine, network and training stay where they are, and the \"Back to my DBC space\" button takes you back at any time."
+        }
+      }
+    },
+    "close": "Close",
+    "categories": {
+      "mode": "Fashion and beauty",
+      "alimentation": "Food",
+      "maison": "Home and decor",
+      "electronique": "Electronics",
+      "agriculture": "Agriculture",
+      "sante": "Health and wellness",
+      "artisanat": "Crafts",
+      "services": "Services",
+      "formations": "Training",
+      "gros": "Wholesale",
+      "chaussures": "Shoes",
+      "couture": "Tailoring and fabrics",
+      "auto": "Cars",
+      "cadeaux": "Gifts and objects",
+      "digital": "Design and digital",
+      "evenementiel": "Events"
+    },
+    "stock": {
+      "in": "In stock",
+      "low_one": "Only one left",
+      "low_other": "Only {{count}} left",
+      "out": "Out of stock",
+      "unlimited": "Available"
+    },
+    "product": {
+      "promo": "-{{percent}}%",
+      "promoLine": "Promotion: {{percent}}% off",
+      "soldBy": "Sold by {{shop}}",
+      "soldByLabel": "Sold by",
+      "orderSoon": "Order: coming soon",
+      "viewShop": "View the shop"
+    },
+    "contact": {
+      "button": "Contact the seller",
+      "title": "Write to {{shop}}",
+      "hint": "Your message will be sent to {{owner}}.",
+      "label": "Your message",
+      "cancel": "Cancel",
+      "send": "Send",
+      "sentTitle": "Message sent",
+      "sentText": "{{shop}} has received your request. Full messaging is coming soon: this message is simulated for now.",
+      "prefillProduct": "Hello, I am interested in \"{{product}}\". Is it available?",
+      "prefillShop": "Hello, I would like to know more about {{shop}}'s offers."
+    },
+    "share": {
+      "title": "Shop link",
+      "text": "Share your shop with your customers on WhatsApp or Facebook.",
+      "linkLabel": "Shop link",
+      "copy": "Copy the link",
+      "copied": "Link copied",
+      "message": "Discover the {{shop}} shop on DBC Marketplace:"
+    },
+    "boutique": {
+      "verified": "Verified DBC seller",
+      "ratingShort": "{{average}} ({{count}})",
+      "noReviewsShort": "New shop",
+      "articles_one": "{{count}} item",
+      "articles_other": "{{count}} items",
+      "since": "On DBC since {{year}}",
+      "ratingLabel": "Average rating: {{average}} out of 5",
+      "reviewsCount_one": "{{count}} review",
+      "reviewsCount_other": "{{count}} reviews",
+      "noReviews": "No reviews for this shop yet.",
+      "about": "About",
+      "catalog": "Catalogue",
+      "searchLabel": "Search in the shop",
+      "searchPlaceholder": "Search in this shop",
+      "noArticles": "No item matches your search.",
+      "reviews": "Customer reviews",
+      "ratingOutOf": "{{rating}} out of 5",
+      "seller": "The seller",
+      "memberDbc": "DBC member",
+      "notFoundTitle": "Shop not found",
+      "notFoundText": "This shop does not exist or is no longer available."
+    },
+    "discover": {
+      "title": "Discover",
+      "searchLabel": "Search the Marketplace",
+      "searchPlaceholder": "Search an item, a shop, a service, a city…",
+      "clear": "Clear search",
+      "categoriesLabel": "Categories",
+      "allCategories": "All",
+      "promosTitle": "Deals of the moment",
+      "promosText": "The best discounts in the community.",
+      "boutiquesTitle": "Shops",
+      "articlesTitle": "Items",
+      "noBoutiques": "No shop matches your search.",
+      "sortLabel": "Sort by",
+      "sorts": {
+        "relevance": "Relevance",
+        "priceAsc": "Price: low to high",
+        "priceDesc": "Price: high to low",
+        "promo": "Deals first"
+      },
+      "emptyTitle": "No item found",
+      "emptyText": "Try another word, or remove the category filter.",
+      "reset": "Show everything"
     }
   }
 }

@@ -28,7 +28,8 @@ import { TontineGuide } from "./guide/TontineGuide";
 // ----------------------------------------------------------------------
 
 const STATUS_FILTERS = ["all", "running", "late", "complete", "pending"];
-const TABS = ["overview", "groups", "planning", "priority", "waiting", "reminders"];
+// Ordre du parcours : aperçu, membres en attente (à placer), groupes, classement, planning, relances.
+const TABS = ["overview", "waiting", "groups", "priority", "planning", "reminders"];
 
 const normalize = (value) =>
   String(value ?? "")
@@ -147,6 +148,7 @@ export default function Tontine() {
         </div>
 
         <nav aria-label={t("admin.tontine.quickLinks")} className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <TontineGuide voice="admin" />
           <Link
             to="/admin/tontine/cotisations"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 transition-colors hover:text-[#EE7115]"
@@ -154,7 +156,6 @@ export default function Tontine() {
             <ClipboardDocumentCheckIcon aria-hidden="true" className="size-4 text-[#EE7115]" />
             {t("admin.tontine.trackingLink")}
           </Link>
-          <TontineGuide voice="admin" />
         </nav>
 
         </div>
@@ -276,7 +277,7 @@ export default function Tontine() {
             </section>
           )}
 
-          {loadStatus === "ready" && tab === "planning" && <YearPlanning groups={searchedGroups} onOpenGroup={setOpenGroupId} />}
+          {loadStatus === "ready" && tab === "planning" && <YearPlanning groups={searchedGroups} allGroups={allGroups} onOpenGroup={setOpenGroupId} />}
 
           {loadStatus === "ready" && tab === "priority" && <PriorityTab groups={allGroups} />}
 

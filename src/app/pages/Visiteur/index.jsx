@@ -7,13 +7,19 @@ import { Page } from "components/shared/Page";
 import { JoinDbcButton } from "components/shared/JoinDbcButton";
 import { Stats } from "./Stats";
 import { AboutDbc } from "./AboutDbc";
+import { TontineHow } from "./TontineHow";
+import { Community } from "./Community";
 import { Profiles } from "./Profiles";
+import { Spaces } from "./Spaces";
+import { Governance } from "./Governance";
 
 // ----------------------------------------------------------------------
 
 // Page Visiteur = la page publique visible à /accueil (non connecté).
 // Elle enchaîne : hero (accroche + image d'Afrique), Statistiques,
-// La DBC (vision/mission + 6 valeurs), puis les 3 profils de membres.
+// La DBC (vision/mission + 6 valeurs), Comment fonctionne la tontine, la
+// communauté (4 piliers), les profils et rôles, ce qu'un membre peut ou non
+// faire (+ aperçu admin), et la gouvernance en bref.
 export default function Visiteur() {
   const { t } = useTranslation();
 
@@ -103,7 +109,11 @@ export default function Visiteur() {
 
       <Stats />
       <AboutDbc />
+      <TontineHow />
+      <Community />
       <Profiles />
+      <Spaces />
+      <Governance />
     </Page>
   );
 }

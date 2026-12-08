@@ -12,12 +12,12 @@ import {
 // Local Imports
 import { getRemindersLog } from "api/tontine";
 import { Avatar } from "../components/Avatar";
+import { RelanceJourney } from "./RelanceJourney";
 import { useTontineFormat } from "./format";
 import {
   PENALTY_BANDS,
   REPEAT_FROM,
   REPEAT_RATE,
-  STAGES,
   isStillTimely,
   penaltyOf,
   stageOf,
@@ -111,7 +111,6 @@ export function EscalationPanel({ lateEntries, groups = [] }) {
     })
     .sort((a, b) => b.member.daysLate - a.member.daysLate || a.member.name.localeCompare(b.member.name));
 
-  const countAt = (level) => rows.filter((row) => row.stage === level).length;
   const todo = entries.filter((entry) => entry.status === "todo");
   const dateTime = (iso) =>
     new Date(iso).toLocaleString(i18n.language?.startsWith("fr") ? "fr-FR" : "en-US", {
@@ -127,28 +126,6 @@ export function EscalationPanel({ lateEntries, groups = [] }) {
         <BellAlertIcon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-[#52A2DF]" />
         <p>{t("admin.tontine.reminders.intro")}</p>
       </div>
-
-      {/* Les 5 niveaux. */}
-      <Section title={t("admin.tontine.reminders.ladderTitle")} hint={t("admin.tontine.reminders.ladderHint")}>
-        <ol className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
-          {STAGES.map(({ level, from, to }) => (
-            <li key={level} className="rounded-xl border border-gray-100 p-4">
-              <div>
-                <span className="flex items-center gap-2 whitespace-nowrap text-xs font-bold text-gray-500">
-                  <span className={clsx("size-2.5 rounded-full", LEVEL_STYLES[level].dot)} />
-                  {t("admin.tontine.reminders.level", { level })}
-                </span>
-                <span className="mt-0.5 block pl-4 text-xs font-semibold text-gray-400">{range(from, to, t)}</span>
-              </div>
-              <p className="mt-2 text-sm font-bold text-gray-900">{t(`admin.tontine.reminders.stages.${level}.title`)}</p>
-              <p className="mt-1 text-xs text-gray-500">{t(`admin.tontine.reminders.stages.${level}.body`)}</p>
-              <p className="mt-3 text-xs font-semibold text-gray-700">
-                {t("admin.tontine.reminders.membersAtLevel", { count: countAt(level) })}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </Section>
 
       {/* La grille de pénalités. */}
       <Section title={t("admin.tontine.reminders.penaltiesTitle")} hint={t("admin.tontine.reminders.penaltiesHint")}>
@@ -180,19 +157,11 @@ export function EscalationPanel({ lateEntries, groups = [] }) {
         </div>
       </Section>
 
-      {/* Les membres en retard. */}
-      <Section
-        title={t("admin.tontine.reminders.lateTitle", { count: rows.length })}
-        hint={t("admin.tontine.reminders.lateHint")}
-      >
-        {rows.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-6 text-center">
-            <CheckCircleIcon aria-hidden="true" className="size-8 text-green-600" />
-            <p className="text-sm text-gray-500">{t("admin.tontine.late.empty")}</p>
-          </div>
-        ) : (
-          <ul className="divide-y divide-gray-100">
-            {rows.map(({ group, member, penalty, stage, occurrences }) => {
+      {/* Les membres en retard, station par station (le parcours de relance). */}
+      <Section title={t("admin.tontine.reminders.journey.title", { count: rows.length })} hint={t("admin.tontine.reminders.journey.hint")}>
+        <RelanceJourney
+          rows={rows}
+          renderCase={({ group, member, penalty, stage, occurrences }) => {
               const cycleKey = `${group.id}|${member.id}`;
               const mine = entries.filter((entry) => entry.groupId === group.id && entry.memberId === member.id);
               const reached = stepsFor(member.daysLate, occurrences).map((step) => step.id);
@@ -275,9 +244,8 @@ export function EscalationPanel({ lateEntries, groups = [] }) {
 
                 </li>
               );
-            })}
-          </ul>
-        )}
+          }}
+        />
       </Section>
 
       {/* Le journal : tout ce que la relance a déclenché. */}
