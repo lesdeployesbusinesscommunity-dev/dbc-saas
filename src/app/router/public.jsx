@@ -1,3 +1,6 @@
+// Import Dependencies
+import { Navigate } from "react-router";
+
 // Local Imports
 import { PublicLayout } from "app/layouts/PublicLayout";
 
@@ -8,6 +11,11 @@ import { PublicLayout } from "app/layouts/PublicLayout";
 const publicRoutes = {
   id: "public",
   children: [
+    {
+      // URL: / -> la page visiteur, accessible sans être connecté
+      index: true,
+      element: <Navigate to="/accueil" replace />,
+    },
     {
       // Toutes les pages publiques passent par PublicLayout (header, pas de sidebar)
       Component: PublicLayout,

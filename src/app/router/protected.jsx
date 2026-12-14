@@ -16,10 +16,8 @@ const protectedRoutes = {
     {
       Component: DynamicLayout,
       children: [
-        {
-          index: true,
-          element: <Navigate to="/dashboards" />,
-        },
+        // La racine "/" n'est plus ici : c'est la page visiteur, publique
+        // (voir public.jsx). La connexion mène directement à /admin ou /membre.
         {
           path: "dashboards",
           children: [
